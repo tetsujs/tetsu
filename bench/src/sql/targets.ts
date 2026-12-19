@@ -226,9 +226,8 @@ async function tetsu(url: string): Promise<Target> {
  * for them, which take the database or a transaction.
  */
 async function tetsuFiles(url: string): Promise<Target> {
-  const { atomic, database, queryCount, queryRows } = await import(
-    "@tetsujs/sql"
-  );
+  const { atomic, database, queryCount, queryRows } =
+    await import("@tetsujs/sql");
   const db = database(schema, { url, max: POOL });
   const one = (on: Kysely<Database>, params: { id: bigint }) =>
     queryRows(on, FILES.one, params);
@@ -277,9 +276,8 @@ async function kysely(url: string): Promise<Target> {
 async function drizzle(url: string, prepared: boolean): Promise<Target> {
   const { asc, eq, gt, sql } = await import("drizzle-orm");
   const { drizzle } = await import("drizzle-orm/bun-sql");
-  const { bigint, numeric, pgTable, text, timestamp } = await import(
-    "drizzle-orm/pg-core"
-  );
+  const { bigint, numeric, pgTable, text, timestamp } =
+    await import("drizzle-orm/pg-core");
   const items = pgTable("items", {
     id: bigint("id", { mode: "bigint" }).primaryKey(),
     name: text("name").notNull(),

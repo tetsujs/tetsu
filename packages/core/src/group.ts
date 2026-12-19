@@ -63,8 +63,9 @@ export interface GroupOptions<H extends GroupHooksInput = GroupHooks> {
 /**
  * The configuration accepted by `group()`.
  */
-export interface GroupConfig<H extends GroupHooksInput = GroupHooks>
-  extends GroupOptions<H> {
+export interface GroupConfig<
+  H extends GroupHooksInput = GroupHooks,
+> extends GroupOptions<H> {
   /** Controllers and nested groups mounted under this prefix. */
   readonly children: readonly object[];
 }

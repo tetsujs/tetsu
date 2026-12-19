@@ -19,16 +19,21 @@ every package at its sources, for `tsc` and for Bun alike.
 
 ## Checks
 
+Developing in this repository uses Bun 1.5 or later for its built-in type
+checker, linter and formatter (`bunfig.toml`); the published packages still
+support Bun 1.4 (`@tetsujs/sql` 1.4.4), and CI checks both.
+
 ```bash
-bun run ci                          # tsc --noEmit, biome, bun test
+bun run ci                          # bun check, bun lint, bun fmt --check, bun test
 bun run check:strictest             # sources and type tests under @tsconfig/strictest
 bun run --cwd bench types --check   # the compiler's work for 200 routes, against a budget
 bun run verify:packages             # pack every package; publint, attw, and a fresh consumer
 ```
 
-All four run in CI. `bun run check` is not a formality: the `.test-d.ts`
-files are the contract tests for type inference and for the compile errors
-the framework promises, and `tsc` is the only thing that runs them.
+All four run in CI. `bun check` is not a formality: the `.test-d.ts` files
+are the contract tests for type inference and for the compile errors the
+framework promises. `bun run lint:fix` fixes lint issues and formats the
+tree.
 
 The tests of `@tetsujs/sql` run against a real Postgres, so `bun test`
 leaves them out, and they need Bun 1.4.4 or later, as the package does.
@@ -84,7 +89,7 @@ package runs it first.
 
 | File | What it is for |
 | --- | --- |
-| `tsconfig.json` | development: `tsc --noEmit`, the editor, `paths` to the sources |
+| `tsconfig.json` | development: `bun check`, `tsc --noEmit`, the editor, `paths` to the sources |
 | `tsconfig.lib.json` | shared build settings: declarations only, no `paths` |
 | `tsconfig.build.json` | the packages `tsc -b` builds, in dependency order |
 | `tsconfig.strictest.json` | the sources and type tests under a strict user's flags |

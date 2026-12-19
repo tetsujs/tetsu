@@ -58,7 +58,7 @@ const request = serve(
                 }
               } finally {
                 // The broker is gone, and closing the subscription fails.
-                // biome-ignore lint/correctness/noUnsafeFinally: the point.
+                // eslint-disable-next-line no-unsafe-finally -- the point.
                 throw new Error("broker unreachable");
               }
             },
@@ -81,7 +81,7 @@ const request = serve(
                   });
                 });
               } finally {
-                // biome-ignore lint/correctness/noUnsafeFinally: the point.
+                // eslint-disable-next-line no-unsafe-finally -- the point.
                 throw new Error("broker unreachable");
               }
             },
@@ -94,6 +94,7 @@ const request = serve(
         handler: (ctx) =>
           sse(
             ctx,
+            // eslint-disable-next-line require-yield -- it waits instead.
             async function* (signal) {
               await new Promise<void>((resolve) => {
                 signal.addEventListener("abort", () => resolve(), {

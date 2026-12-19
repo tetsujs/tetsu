@@ -34,16 +34,7 @@ export interface ValidationIssue {
 
 /** The `2xx` statuses of the IANA registry. */
 export type SuccessStatus =
-  | 200
-  | 201
-  | 202
-  | 203
-  | 204
-  | 205
-  | 206
-  | 207
-  | 208
-  | 226;
+  200 | 201 | 202 | 203 | 204 | 205 | 206 | 207 | 208 | 226;
 
 /** The `4xx` statuses of the IANA registry. */
 export type ClientErrorStatus =
@@ -79,17 +70,7 @@ export type ClientErrorStatus =
 
 /** The `5xx` statuses of the IANA registry. */
 export type ServerErrorStatus =
-  | 500
-  | 501
-  | 502
-  | 503
-  | 504
-  | 505
-  | 506
-  | 507
-  | 508
-  | 510
-  | 511;
+  500 | 501 | 502 | 503 | 504 | 505 | 506 | 507 | 508 | 510 | 511;
 
 /**
  * Every status a failure the route does not declare may come with: the
@@ -427,17 +408,21 @@ type Item<T> = undefined extends T ? Jsonify<T> | null : Jsonify<T>;
 
 type JsonObject<T> = Flat<
   {
-    -readonly [K in keyof T as Kept<K, T[K]> extends true
-      ? undefined extends T[K]
-        ? K
+    -readonly [
+      K in keyof T as Kept<K, T[K]> extends true
+        ? undefined extends T[K]
+          ? K
+          : never
         : never
-      : never]?: Jsonify<T[K]>;
+    ]?: Jsonify<T[K]>;
   } & {
-    -readonly [K in keyof T as Kept<K, T[K]> extends true
-      ? undefined extends T[K]
-        ? never
-        : K
-      : never]: Jsonify<T[K]>;
+    -readonly [
+      K in keyof T as Kept<K, T[K]> extends true
+        ? undefined extends T[K]
+          ? never
+          : K
+        : never
+    ]: Jsonify<T[K]>;
   }
 >;
 

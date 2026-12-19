@@ -122,11 +122,9 @@ export type HandlerResult<S extends SchemaConfig> =
   S["response"] extends infer R extends AnySchema
     ? InferOutput<R> | Response
     : S["response"] extends infer M extends ResponseMap
-      ?
-          | InferOutput<BodyOf<M[keyof M]>>
-          | Response
-          // biome-ignore lint/suspicious/noConfusingVoidType: an async handler that ends without a return produces void, which is precisely what a body-less status accepts
-          | (true extends Bodiless<M[keyof M]> ? undefined | void : never)
+      ? | InferOutput<BodyOf<M[keyof M]>>
+        | Response
+        | (true extends Bodiless<M[keyof M]> ? undefined | void : never)
       : unknown;
 
 /**
@@ -508,8 +506,7 @@ export function route<
   const B extends BodyType | undefined = undefined,
   const M extends Method = Method,
   R extends HandlerMustReturn<HandlerResult<S> | Promise<HandlerResult<S>>> =
-    | HandlerResult<S>
-    | Promise<HandlerResult<S>>,
+    HandlerResult<S> | Promise<HandlerResult<S>>,
   const Raw extends boolean = false,
 >(
   config: RouteConfig<Path, S, H, B, M, R, Raw> & {

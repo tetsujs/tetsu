@@ -9,8 +9,8 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import type { Requires } from "@tetsujs/core";
 import {
   createApp,
-  HttpError,
   hook,
+  HttpError,
   route,
   ValidationError,
 } from "@tetsujs/core";

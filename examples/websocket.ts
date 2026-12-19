@@ -15,7 +15,7 @@
  * @module
  */
 
-import { controller, createApp, HttpError, hook, ws } from "@tetsujs/core";
+import { controller, createApp, hook, HttpError, ws } from "@tetsujs/core";
 import { z } from "zod";
 
 const named = hook.beforeParse((ctx) => {

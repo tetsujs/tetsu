@@ -630,9 +630,7 @@ type ResponseParts<
   (S["body"] extends infer Body extends AnySchema
     ? {
         readonly body?:
-          | InferOutput<Body>
-          | ParsedBody<B>
-          | Contributed<H, "body">;
+          InferOutput<Body> | ParsedBody<B> | Contributed<H, "body">;
       }
     : ParsesBody<S, B, Raw> extends true
       ? { readonly body?: ParsedBody<B> | Contributed<H, "body"> }
@@ -640,17 +638,13 @@ type ResponseParts<
   (S["headers"] extends infer Hd extends AnySchema
     ? {
         readonly headers?:
-          | InferOutput<Hd>
-          | Record<string, string>
-          | Contributed<H, "headers">;
+          InferOutput<Hd> | Record<string, string> | Contributed<H, "headers">;
       }
     : unknown) &
   (S["cookies"] extends infer C extends AnySchema
     ? {
         readonly cookies?:
-          | InferOutput<C>
-          | Record<string, string>
-          | Contributed<H, "cookies">;
+          InferOutput<C> | Record<string, string> | Contributed<H, "cookies">;
       }
     : unknown);
 

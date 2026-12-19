@@ -15,8 +15,8 @@ import { expect, test } from "bun:test";
 import type { ErrorBody, FailureReport } from "@tetsujs/core";
 import {
   createApp,
-  HttpError,
   hook,
+  HttpError,
   reportFailure,
   route,
 } from "@tetsujs/core";

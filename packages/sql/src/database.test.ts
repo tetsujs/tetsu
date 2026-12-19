@@ -21,6 +21,7 @@ import { checkBun, database } from "./database.ts";
 import { migrate } from "./migrate.ts";
 import { queryRows } from "./queries.ts";
 
+// eslint-disable-next-line prefer-const -- registered in afterAll before testDatabase()
 let db: Kysely<DB>;
 
 afterAll(async () => {

@@ -22,6 +22,7 @@ import { verifySchema } from "./verify.ts";
 
 const scratch = await mkdtemp(join(tmpdir(), "tetsu-sql-verify-"));
 
+// eslint-disable-next-line prefer-const -- registered in afterAll before testDatabase()
 let db: Kysely<unknown>;
 
 afterAll(async () => {

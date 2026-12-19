@@ -6,7 +6,7 @@
 
 import { describe, expect, test } from "bun:test";
 import type { Requires } from "@tetsujs/core";
-import { createApp, HttpError, hook, route } from "@tetsujs/core";
+import { createApp, hook, HttpError, route } from "@tetsujs/core";
 import { serve } from "@tetsujs/core/testing";
 import { openapi } from "@tetsujs/openapi";
 import type { RateLimitOptions } from "./index.ts";
@@ -331,8 +331,7 @@ describe("documentation", () => {
     expect(responses["429"]?.description).toContain("Too many requests");
 
     const schema = responses["429"]?.content?.["application/json"]?.schema as
-      | { $ref: string }
-      | undefined;
+      { $ref: string } | undefined;
 
     expect(schema?.$ref).toBe("#/components/schemas/RateLimited");
     expect(responses["429"]?.headers?.["retry-after"]?.schema).toEqual({

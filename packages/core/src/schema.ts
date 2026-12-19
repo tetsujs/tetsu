@@ -83,8 +83,10 @@ export interface StandardSchemaV1<Input = unknown, Output = Input> {
 /**
  * The contents of a validating schema's `~standard` property.
  */
-export interface StandardSchemaProps<Input = unknown, Output = Input>
-  extends StandardTypedProps<Input, Output> {
+export interface StandardSchemaProps<
+  Input = unknown,
+  Output = Input,
+> extends StandardTypedProps<Input, Output> {
   /** Validates a value; may be synchronous or asynchronous. */
   readonly validate: (
     value: unknown,
@@ -118,8 +120,10 @@ export interface StandardJSONSchemaV1<Input = unknown, Output = Input> {
 /**
  * The contents of a convertible schema's `~standard` property.
  */
-export interface StandardJSONSchemaProps<Input = unknown, Output = Input>
-  extends StandardTypedProps<Input, Output> {
+export interface StandardJSONSchemaProps<
+  Input = unknown,
+  Output = Input,
+> extends StandardTypedProps<Input, Output> {
   /** Methods generating the input/output JSON Schema. */
   readonly jsonSchema: StandardJSONSchemaConverter;
 }
@@ -147,10 +151,7 @@ export interface StandardJSONSchemaConverter {
  * `"openapi-3.0"` is the standardized specifier for the OpenAPI 3.0 dialect.
  */
 export type StandardJSONSchemaTarget =
-  | "draft-2020-12"
-  | "draft-07"
-  | "openapi-3.0"
-  | ({} & string);
+  "draft-2020-12" | "draft-07" | "openapi-3.0" | ({} & string);
 
 /** Options for the JSON Schema converter. */
 export interface StandardJSONSchemaOptions {

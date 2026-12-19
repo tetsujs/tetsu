@@ -17,9 +17,9 @@ import type {
   Constraint,
   DB,
   Kind,
-  OrderStatus,
   OrdersChannel,
   OrdersPriority,
+  OrderStatus,
   schema,
 } from "../test-utils/fixtures/schema/db.generated.ts";
 import type { Equal, Expect } from "../test-utils/types.ts";

@@ -13,7 +13,7 @@
 
 import { describe, expect, test } from "bun:test";
 import type { StandardResult, StandardSchemaV1 } from "@tetsujs/core";
-import { Type, tb } from "./index.ts";
+import { tb, Type } from "./index.ts";
 
 const validate = (schema: unknown, value: unknown) =>
   (schema as StandardSchemaV1)["~standard"].validate(

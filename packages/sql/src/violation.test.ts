@@ -18,6 +18,7 @@ import { database } from "./database.ts";
 import { migrate } from "./migrate.ts";
 import { isViolation } from "./violation.ts";
 
+// eslint-disable-next-line prefer-const -- registered in afterAll before testDatabase()
 let db: Kysely<DB>;
 
 afterAll(async () => {

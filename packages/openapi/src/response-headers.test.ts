@@ -242,8 +242,7 @@ describe("a header or cookie with a default", () => {
   );
 
   const headers = responsesOf(defaults, "/traced", "get")["200"]?.headers as
-    | Record<string, { required?: boolean }>
-    | undefined;
+    Record<string, { required?: boolean }> | undefined;
 
   /**
    * The schema checks what the handler put on `ctx.out` and the response

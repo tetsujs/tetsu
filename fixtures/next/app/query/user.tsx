@@ -56,7 +56,7 @@ export function User({ id }: { id: number }) {
   }
 
   // @ts-expect-error a user has no title
-  user.data.title;
+  void user.data.title;
 
   const conflict =
     rename.error?.status === 409 ? rename.error.body.title : undefined;

@@ -27,7 +27,7 @@
  */
 
 import type { BaseCtx, Hook } from "@tetsujs/core";
-import { errorBody, HttpError, hook } from "@tetsujs/core";
+import { errorBody, hook, HttpError } from "@tetsujs/core";
 import { documented } from "@tetsujs/openapi";
 import type { RateLimitStore } from "./store.ts";
 import { memoryStore } from "./store.ts";

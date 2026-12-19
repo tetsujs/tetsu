@@ -65,8 +65,8 @@ import type {
 } from "../../packages/sql/src/catalog.ts";
 import type { DescribedQuery } from "../../packages/sql/src/describe.ts";
 import { parseQuery } from "../../packages/sql/src/query-files.ts";
-import { render } from "../../packages/sql/src/render.ts";
 import { renderQueries } from "../../packages/sql/src/render-queries.ts";
+import { render } from "../../packages/sql/src/render.ts";
 
 const root = join(import.meta.dir, "..", "..");
 const sql = join(root, "packages", "sql");

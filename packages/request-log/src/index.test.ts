@@ -8,8 +8,8 @@ import { describe, expect, test } from "bun:test";
 import { connect } from "node:net";
 import {
   createApp,
-  HttpError,
   hook,
+  HttpError,
   route,
   ValidationError,
 } from "@tetsujs/core";

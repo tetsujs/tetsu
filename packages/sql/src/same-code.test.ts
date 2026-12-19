@@ -11,15 +11,21 @@ import { join } from "node:path";
 import { holdsCode, isSameCode } from "./same-code.ts";
 
 const root = join(import.meta.dir, "../../..");
-const biome = join(root, "node_modules/.bin/biome");
+const hasBuiltins = Bun.semver.order(Bun.version, "1.5.0") >= 0;
 const golden = await Bun.file(
   join(import.meta.dir, "../test-utils/fixtures/schema/db.generated.ts"),
 ).text();
 
-/** A source laid out by Biome with these flags. */
+/** A source laid out by `bun fmt` with these flags. */
 function formatted(source: string, flags: readonly string[]): string {
   const result = Bun.spawnSync(
-    [biome, "format", ...flags, "--stdin-file-path=packages/sql/same.ts"],
+    [
+      process.execPath,
+      "fmt",
+      "--no-script",
+      ...flags,
+      "--stdin-filepath=packages/sql/same.ts",
+    ],
     { cwd: root, stdin: Buffer.from(source), stdout: "pipe", stderr: "pipe" },
   );
 
@@ -63,18 +69,13 @@ describe("the same code", () => {
     expect(isSameCode(golden, golden)).toBe(true);
   });
 
-  test.each([
+  test.skipIf(!hasBuiltins).each([
     [
       "tabs, single quotes, no semicolons and no trailing commas",
-      [
-        "--indent-style=tab",
-        "--javascript-formatter-quote-style=single",
-        "--semicolons=as-needed",
-        "--trailing-commas=none",
-      ],
+      ["--use-tabs", "--single-quote", "--no-semi", "--trailing-comma=none"],
     ],
-    ["a line of 120", ["--line-width=120"]],
-    ["a line of 40", ["--line-width=40"]],
+    ["a line of 120", ["--print-width=120"]],
+    ["a line of 40", ["--print-width=40"]],
   ])("is the same, laid out with %s", (_, flags) => {
     const other = formatted(golden, flags);
 

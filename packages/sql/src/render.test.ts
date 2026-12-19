@@ -1,49 +1,58 @@
 /**
  * Writing the generated file: each shape a line takes, and the whole file
- * held to Biome with the repository's settings — Prettier's defaults —
- * which must leave it as it is and find nothing to lint.
+ * held to `bun fmt` and `bun lint` with the repository's settings —
+ * Prettier's defaults — which must leave it as it is and find nothing to
+ * lint.
  *
  * @module
  */
 
-import { afterAll, describe, expect, test } from "bun:test";
-import { mkdtemp, rm } from "node:fs/promises";
+import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import type { Column, Helper, Model } from "./catalog.ts";
 import { render } from "./render.ts";
 
 const root = join(import.meta.dir, "../../..");
-const biome = join(root, "node_modules/.bin/biome");
+const hasBuiltins = Bun.semver.order(Bun.version, "1.5.0") >= 0;
 
-/**
- * A directory in the package, so that the repository's settings hold for
- * it: Biome checks a file there as it checks the package's own. Git
- * ignores it, in case a run ends before it is removed.
- */
-const scratch = await mkdtemp(join(import.meta.dir, "../test-utils/render-"));
-
-afterAll(async () => {
-  await rm(scratch, { recursive: true, force: true });
-});
-
-/** What `biome check` says of a source, kept in a file of the package. */
-async function check(source: string) {
-  const path = join(scratch, `${Bun.randomUUIDv7()}.ts`);
-
-  await Bun.write(path, source);
-
-  const result = Bun.spawnSync(
-    [biome, "check", "--vcs-use-ignore-file=false", path],
+/** What `bun fmt` and `bun lint` say of a generated source. */
+function check(source: string) {
+  const fmt = Bun.spawnSync(
+    [
+      process.execPath,
+      "fmt",
+      "--no-script",
+      "--stdin-filepath=packages/sql/generated.ts",
+    ],
     {
       cwd: root,
+      stdin: Buffer.from(source),
+      stdout: "pipe",
+      stderr: "pipe",
+    },
+  );
+  const lint = Bun.spawnSync(
+    [
+      process.execPath,
+      "lint",
+      "--no-script",
+      "--max-warnings=0",
+      "--stdin",
+      "--stdin-filename=packages/sql/generated.ts",
+    ],
+    {
+      cwd: root,
+      stdin: Buffer.from(source),
       stdout: "pipe",
       stderr: "pipe",
     },
   );
 
   return {
-    exitCode: result.exitCode,
-    output: `${result.stdout.toString()}${result.stderr.toString()}`,
+    formatted:
+      fmt.exitCode === 0 ? fmt.stdout.toString() : fmt.stderr.toString(),
+    lintExitCode: lint.exitCode,
+    lintOutput: `${lint.stdout.toString()}${lint.stderr.toString()}`,
   };
 }
 
@@ -125,9 +134,9 @@ describe("a column", () => {
     expect(propertyOf(each)).toBe(line);
   });
 
-  test("of a keyword and NULL, too long, is broken one member a line", () => {
+  test("of a keyword and NULL, too long, goes on a line of its own", () => {
     expect(propertyOf(column(long, "string", { nullable: true }))).toBe(
-      `    ${long}:\n      | string\n      | null;`,
+      `    ${long}:\n      string | null;`,
     );
   });
 
@@ -218,16 +227,24 @@ describe("a union", () => {
     expect(aliasOf(values)).toBe(text);
   });
 
-  test("too long is broken one member a line, and one member alone after =", () => {
-    const many = [
+  test("too long goes after = when it fits, otherwise one member a line", () => {
+    const fits = [
       "aaaaaaaaaaaaaaaaaaaa",
       "bbbbbbbbbbbbbbbbbbbb",
       "cccccccccccccccccccc",
+    ];
+    const many = [
+      "aaaaaaaaaaaaaaaaaaaaaaaa",
+      "bbbbbbbbbbbbbbbbbbbbbbbb",
+      "cccccccccccccccccccccccc",
     ];
     const one = [
       "a single value long enough to run past the width of a line, x",
     ];
 
+    expect(aliasOf(fits)).toBe(
+      `export type Kind =\n  ${fits.map((value) => `"${value}"`).join(" | ")};`,
+    );
     expect(aliasOf(many)).toBe(
       `export type Kind =\n${many.map((value) => `  | "${value}"`).join("\n")};`,
     );
@@ -424,197 +441,218 @@ describe("the columns of arrays", () => {
   });
 });
 
-describe("Biome, set as the repository is", () => {
-  const model: Model = {
-    tables: [
-      {
-        key: "orders",
-        comment:
-          "A comment long enough to need a block of its own, as it runs past the width of a line.",
-        columns: [
-          column(`${long}_1`, "string", { nullable: true }),
-          column(`${long}_2`, "ArrayOf<string>", {
-            generated: "default",
-            nullable: true,
-          }),
-          column(`${long}_3`, "ArrayOfNullable<number>", {
-            generated: "always",
-          }),
-          column(`${long}_4`, "Timestamp", { nullable: true }),
-          column(`${long}_5`, "bigint", { generated: "always" }),
-          column(`${long}_6`, "ArrayOfNullable<number>", { nullable: true }),
-          column(`${long}_7`, "boolean", {
-            generated: "default",
-            nullable: true,
-          }),
-          column(`${long}_8`, "ArrayLiteral<OrderStatus>", { nullable: true }),
-          column(`${long}_9`, "string", {
-            generated: "always",
-            nullable: true,
-          }),
-          column(`${long}_a`, "ArrayOfNullable<number>", {
-            generated: "always",
-            nullable: true,
-          }),
-          column(`${long}_b`, "ArrayOfNullable<Timestamp>", {
-            nullable: true,
-            literal: ",",
-          }),
-          column(`${long}_c`, "ArrayOf<Json>", {
-            generated: "default",
-            literal: ",",
-          }),
-          column(`${long}_d`, "ArrayOfNullable<Bytea>", {
-            generated: "always",
-            nullable: true,
-            literal: ",",
-          }),
-          column(`${long}_e`, "ArrayLiteral<CalendarDate>", {
-            nullable: true,
-            literal: ",",
-          }),
-          column(
-            `${long}_and_then_some_more_to_break_after_its_key`,
-            "ArrayOfNullable<string>",
-            {
+describe.skipIf(!hasBuiltins)(
+  "bun fmt and bun lint, set as the repository is",
+  () => {
+    const model: Model = {
+      tables: [
+        {
+          key: "orders",
+          comment:
+            "A comment long enough to need a block of its own, as it runs past the width of a line.",
+          columns: [
+            column(`${long}_1`, "string", { nullable: true }),
+            column(`${long}_2`, "ArrayOf<string>", {
+              generated: "default",
               nullable: true,
-              literal: ";",
-            },
-          ),
-          column("boxes", "ArrayOfNullable<string>", { literal: ";" }),
-          column("total", "Timestamp", { generated: "always", nullable: true }),
-          column("Mixed Case", "string"),
-          column("café", "Json", {
-            comment: "`json` on its own.\n\nWith a paragraph.",
-          }),
-          column("2fa", "Bytea", { nullable: true }),
-          column("doc", "unknown", {
-            comment: "`vector`: a type the generator does not know.",
-          }),
-          column("placed_on", "CalendarDate", { generated: "default" }),
-        ],
-      },
-      { key: "billing.empty", comment: undefined, columns: [] },
-      {
-        key: "__proto__",
-        comment: undefined,
-        columns: [
-          column("__proto__", "ArrayOfNullable<string>", {
-            nullable: true,
-            literal: ",",
-          }),
-        ],
-      },
-      { key: `reporting.${"t".repeat(50)}`, comment: undefined, columns: [] },
-      {
-        key: `reporting.${"u".repeat(70)}`,
-        comment: undefined,
-        columns: [
-          column("codes", "ArrayLiteral<string>", {
-            nullable: true,
-            literal: ",",
-          }),
-        ],
-      },
-      {
-        key: "注文",
-        comment: undefined,
-        columns: [
-          column(
-            "注文の状態と配送の状況を記録しておくための列で長い名前",
-            "string",
-            {
+            }),
+            column(`${long}_3`, "ArrayOfNullable<number>", {
+              generated: "always",
+            }),
+            column(`${long}_4`, "Timestamp", { nullable: true }),
+            column(`${long}_5`, "bigint", { generated: "always" }),
+            column(`${long}_6`, "ArrayOfNullable<number>", { nullable: true }),
+            column(`${long}_7`, "boolean", {
+              generated: "default",
               nullable: true,
-            },
-          ),
-          column("attributes", "Unknown"),
-          column(
-            "注文の状態と配送の状況を記録しておくための配列の列で長い名前",
-            "ArrayOf<string>",
-            {
+            }),
+            column(`${long}_8`, "ArrayLiteral<OrderStatus>", {
+              nullable: true,
+            }),
+            column(`${long}_9`, "string", {
+              generated: "always",
+              nullable: true,
+            }),
+            column(`${long}_a`, "ArrayOfNullable<number>", {
+              generated: "always",
+              nullable: true,
+            }),
+            column(`${long}_b`, "ArrayOfNullable<Timestamp>", {
+              nullable: true,
               literal: ",",
-            },
-          ),
-        ],
-      },
-    ],
-    aliases: [
-      { name: "OrderStatus", values: ["new", "paid", "shipped"] },
-      {
-        name: "Long",
-        values: [
-          "aaaaaaaaaaaaaaaaaaaa",
-          "bbbbbbbbbbbbbbbbbbbb",
-          "cccccccccccccccccccc",
-        ],
-      },
-      {
-        name: "One",
-        values: ["a single value long enough to run past the width of a line"],
-      },
-      { name: "Numbers", values: [1, 2, -3] },
-      { name: "Quotes", values: ["it's", 'say "hi"', "back\\slash"] },
-      { name: "Nothing", values: [] },
-      {
-        name: "Kanji",
-        values: [
-          "注文を受け付けました",
-          "支払いが完了しました",
-          "発送しました",
-          "配達が完了しました",
-        ],
-      },
-    ],
-    helpers,
-    constraints: [
-      "orders_pkey",
-      "orders_status_check",
-      "orders_email_key",
-      `${long}_check`,
-    ],
-  };
+            }),
+            column(`${long}_c`, "ArrayOf<Json>", {
+              generated: "default",
+              literal: ",",
+            }),
+            column(`${long}_d`, "ArrayOfNullable<Bytea>", {
+              generated: "always",
+              nullable: true,
+              literal: ",",
+            }),
+            column(`${long}_e`, "ArrayLiteral<CalendarDate>", {
+              nullable: true,
+              literal: ",",
+            }),
+            column(
+              `${long}_and_then_some_more_to_break_after_its_key`,
+              "ArrayOfNullable<string>",
+              {
+                nullable: true,
+                literal: ";",
+              },
+            ),
+            column("boxes", "ArrayOfNullable<string>", { literal: ";" }),
+            column("total", "Timestamp", {
+              generated: "always",
+              nullable: true,
+            }),
+            column("Mixed Case", "string"),
+            column("café", "Json", {
+              comment: "`json` on its own.\n\nWith a paragraph.",
+            }),
+            column("2fa", "Bytea", { nullable: true }),
+            column("doc", "unknown", {
+              comment: "`vector`: a type the generator does not know.",
+            }),
+            column("placed_on", "CalendarDate", { generated: "default" }),
+          ],
+        },
+        { key: "billing.empty", comment: undefined, columns: [] },
+        {
+          key: "__proto__",
+          comment: undefined,
+          columns: [
+            column("__proto__", "ArrayOfNullable<string>", {
+              nullable: true,
+              literal: ",",
+            }),
+          ],
+        },
+        { key: `reporting.${"t".repeat(50)}`, comment: undefined, columns: [] },
+        {
+          key: `reporting.${"u".repeat(70)}`,
+          comment: undefined,
+          columns: [
+            column("codes", "ArrayLiteral<string>", {
+              nullable: true,
+              literal: ",",
+            }),
+          ],
+        },
+        {
+          key: "注文",
+          comment: undefined,
+          columns: [
+            column(
+              "注文の状態と配送の状況を記録しておくための列で長い名前",
+              "string",
+              {
+                nullable: true,
+              },
+            ),
+            column("attributes", "Unknown"),
+            column(
+              "注文の状態と配送の状況を記録しておくための配列の列で長い名前",
+              "ArrayOf<string>",
+              {
+                literal: ",",
+              },
+            ),
+          ],
+        },
+      ],
+      aliases: [
+        { name: "OrderStatus", values: ["new", "paid", "shipped"] },
+        {
+          name: "Long",
+          values: [
+            "aaaaaaaaaaaaaaaaaaaa",
+            "bbbbbbbbbbbbbbbbbbbb",
+            "cccccccccccccccccccc",
+          ],
+        },
+        {
+          name: "Wider",
+          values: [
+            "aaaaaaaaaaaaaaaaaaaaaaaa",
+            "bbbbbbbbbbbbbbbbbbbbbbbb",
+            "cccccccccccccccccccccccc",
+          ],
+        },
+        {
+          name: "One",
+          values: [
+            "a single value long enough to run past the width of a line",
+          ],
+        },
+        { name: "Numbers", values: [1, 2, -3] },
+        { name: "Quotes", values: ["it's", 'say "hi"', "back\\slash"] },
+        { name: "Nothing", values: [] },
+        {
+          name: "Kanji",
+          values: [
+            "注文を受け付けました",
+            "支払いが完了しました",
+            "発送しました",
+            "配達が完了しました",
+          ],
+        },
+      ],
+      helpers,
+      constraints: [
+        "orders_pkey",
+        "orders_status_check",
+        "orders_email_key",
+        `${long}_check`,
+      ],
+    };
 
-  const migrations = [
-    ["a migration", "20261012153000_add_orders.sql"],
-    [
-      "a migration whose name is too long for its line",
-      "20261012153000_add_shipping_address_and_billing_details_to_orders.sql",
-    ],
-    [
-      "a migration whose name would not fit on a line of its own",
-      `20261012153000_${"x".repeat(62)}.sql`,
-    ],
-    ["no migration", undefined],
-  ] as const;
-  const journals = [
-    ["a journal", "migrations"],
-    [
-      "a journal whose name is long",
-      "a_journal_whose_name_is_long_enough_to_go_on_its_own_line",
-    ],
-    ["a journal whose name would not fit on a line of its own", "j".repeat(75)],
-  ] as const;
+    const migrations = [
+      ["a migration", "20261012153000_add_orders.sql"],
+      [
+        "a migration whose name is too long for its line",
+        "20261012153000_add_shipping_address_and_billing_details_to_orders.sql",
+      ],
+      [
+        "a migration whose name would not fit on a line of its own",
+        `20261012153000_${"x".repeat(62)}.sql`,
+      ],
+      ["no migration", undefined],
+    ] as const;
+    const journals = [
+      ["a journal", "migrations"],
+      [
+        "a journal whose name is long",
+        "a_journal_whose_name_is_long_enough_to_go_on_its_own_line",
+      ],
+      [
+        "a journal whose name would not fit on a line of its own",
+        "j".repeat(75),
+      ],
+    ] as const;
 
-  test.each(
-    migrations.flatMap(([migration, name]) =>
-      journals.map(([journal, table]) => [
-        `${migration} and ${journal}`,
-        name,
-        table,
-      ]),
-    ),
-  )(
-    "leaves a file with %s as it is, and finds nothing to lint",
-    async (_, name, journal) => {
-      const file = render(model, {
-        journal,
-        migration:
-          name === undefined ? undefined : { name, checksum: "a".repeat(64) },
-      });
-      const result = await check(file);
+    test.each(
+      migrations.flatMap(([migration, name]) =>
+        journals.map(([journal, table]) => [
+          `${migration} and ${journal}`,
+          name,
+          table,
+        ]),
+      ),
+    )(
+      "leaves a file with %s as it is, and finds nothing to lint",
+      (_, name, journal) => {
+        const file = render(model, {
+          journal,
+          migration:
+            name === undefined ? undefined : { name, checksum: "a".repeat(64) },
+        });
+        const result = check(file);
 
-      expect(result.output).not.toContain("×");
-      expect(result.exitCode).toBe(0);
-    },
-  );
-});
+        expect(result.formatted).toBe(file);
+        expect(result.lintExitCode).toBe(0);
+      },
+    );
+  },
+);

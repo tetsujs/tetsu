@@ -21,7 +21,7 @@
  */
 
 import type { Requires } from "@tetsujs/core";
-import { controller, createApp, HttpError, hook, route } from "@tetsujs/core";
+import { controller, createApp, hook, HttpError, route } from "@tetsujs/core";
 import { z } from "zod";
 
 interface User {

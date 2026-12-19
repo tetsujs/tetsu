@@ -44,9 +44,8 @@ type WireOf<I, O> = unknown extends I
     ? {
         [K in keyof I]: unknown extends I[K]
           ? K extends keyof O
-            ?
-                | Unbranded<O[K]>
-                | (Record<never, never> extends Pick<I, K> ? undefined : never)
+            ? | Unbranded<O[K]>
+              | (Record<never, never> extends Pick<I, K> ? undefined : never)
             : I[K]
           : I[K];
       }

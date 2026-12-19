@@ -31,8 +31,8 @@ import {
   controller,
   createApp,
   group,
-  HttpError,
   hook,
+  HttpError,
   route,
 } from "@tetsujs/core";
 import { cors } from "@tetsujs/cors";

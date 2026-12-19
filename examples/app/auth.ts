@@ -12,7 +12,7 @@
  * @module
  */
 
-import { HttpError, hook } from "@tetsujs/core";
+import { hook, HttpError } from "@tetsujs/core";
 import { secured } from "@tetsujs/openapi";
 
 export interface User {

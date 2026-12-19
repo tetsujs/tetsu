@@ -16,7 +16,7 @@
  */
 
 import { controller, createApp, route } from "@tetsujs/core";
-import { file, Type, tb } from "@tetsujs/typebox";
+import { file, tb, Type } from "@tetsujs/typebox";
 
 const ImageUpload = tb(
   Type.Object({

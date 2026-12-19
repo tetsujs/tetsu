@@ -26,7 +26,7 @@
  */
 
 import type { StandardSchemaV1 } from "@tetsujs/core";
-import { Type, tb } from "@tetsujs/typebox";
+import { tb, Type } from "@tetsujs/typebox";
 import { type } from "arktype";
 import { bench, do_not_optimize, run, summary } from "mitata";
 import * as v from "valibot";

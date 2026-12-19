@@ -21,7 +21,7 @@ type Each = {
 type Topics = ContractOf<typeof written>["POST /topics"]["responses"]["2XX"];
 
 export type Tests = [
-  // biome-ignore lint/suspicious/noExplicitAny: the any the application declares.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the any the application declares.
   Expect<Equal<Pick<Topics, "meta">, { meta?: any }>>,
   Expect<Equal<Api, Direct>>,
   Expect<Equal<Each[keyof Each], true>>,

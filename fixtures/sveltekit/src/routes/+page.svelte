@@ -1,22 +1,22 @@
 <script lang="ts">
-import { api } from "#lib/api.ts";
+  import { api } from "#lib/api.ts";
 
-let { data } = $props();
-let name = $state("");
-let error = $state<string>();
+  let { data } = $props();
+  let name = $state("");
+  let error = $state<string>();
 
-async function create() {
-  const res = await api().post("/users", { body: { name } });
+  async function create() {
+    const res = await api().post("/users", { body: { name } });
 
-  error = res.status === 409 ? res.error.title : undefined;
-}
+    error = res.status === 409 ? res.error.title : undefined;
+  }
 
-const created: string | undefined = $derived(
-  "createdAt" in data ? data.createdAt : undefined,
-);
-const user: string | undefined = $derived(
-  "name" in data ? data.name : undefined,
-);
+  const created: string | undefined = $derived(
+    "createdAt" in data ? data.createdAt : undefined,
+  );
+  const user: string | undefined = $derived(
+    "name" in data ? data.name : undefined,
+  );
 </script>
 
 <p>{user} {created} {error}</p>

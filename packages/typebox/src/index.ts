@@ -723,8 +723,7 @@ function choiceFailures(
     }
 
     const node = resolveNode(schema, error.schemaPath) as
-      | { anyOf?: unknown; enum?: unknown }
-      | undefined;
+      { anyOf?: unknown; enum?: unknown } | undefined;
 
     const allowed =
       error.keyword === "enum"

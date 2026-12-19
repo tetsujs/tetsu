@@ -10,7 +10,7 @@
  */
 
 import { createApp, hook, route, type StandardSchemaV1 } from "@tetsujs/core";
-import { Type, tb } from "@tetsujs/typebox";
+import { tb, Type } from "@tetsujs/typebox";
 
 const QtyBody: StandardSchemaV1<unknown, { qty: number }> = {
   "~standard": {

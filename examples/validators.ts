@@ -25,7 +25,7 @@
 
 import { controller, createApp, route } from "@tetsujs/core";
 import { docs } from "@tetsujs/openapi";
-import { Type, tb } from "@tetsujs/typebox";
+import { tb, Type } from "@tetsujs/typebox";
 import { toStandardJsonSchema } from "@valibot/to-json-schema";
 import { type } from "arktype";
 import * as v from "valibot";

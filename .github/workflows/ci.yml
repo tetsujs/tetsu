@@ -20,11 +20,13 @@ jobs:
     name: check (bun ${{ matrix.bun }})
     runs-on: ubuntu-latest
 
-    # The pinned version is the gate. `latest` runs alongside it and is
-    # allowed to fail: this framework is built on Bun's own router, cookies
-    # and server, and several of its guarantees rest on measured Bun
-    # behaviour — a regression there is worth seeing early, and worth not
-    # turning the branch red for.
+    # The pinned versions are the gates: 1.5.0 runs the full toolchain (type
+    # check, lint, format, tests, packages), and 1.4.2 keeps checking runtime
+    # and package compatibility on the oldest Bun the framework supports.
+    # `latest` runs alongside them and is allowed to fail: this framework is
+    # built on Bun's own router, cookies and server, and several of its
+    # guarantees rest on measured Bun behaviour — a regression there is worth
+    # seeing early, and worth not turning the branch red for.
     continue-on-error: ${{ matrix.experimental == true }}
 
     strategy:
@@ -33,6 +35,7 @@ jobs:
         include:
           # Quoted on purpose: a bare 1.5 would be read as a number and
           # reach setup-bun as "1.5".
+          - bun: "1.5.0"
           - bun: "1.4.2"
           - bun: "latest"
             experimental: true
@@ -49,12 +52,18 @@ jobs:
 
       # Types are a feature here, not a build step: `.test-d.ts` files hold
       # the contract tests for inference and for the compile errors the
-      # framework promises, and `tsc` is the only thing that runs them.
+      # framework promises. Bun 1.5+ checks them with `bun check`; the 1.4.2
+      # compatibility job falls back to the pinned `tsc`.
       - name: Types
-        run: bun run check
+        run: ${{ matrix.bun == '1.4.2' && 'bun ./node_modules/.bin/tsc --noEmit' || 'bun check' }}
 
       - name: Lint
-        run: bun run lint
+        if: matrix.bun != '1.4.2'
+        run: bun lint
+
+      - name: Format
+        if: matrix.bun != '1.4.2'
+        run: bun fmt --check
 
       - name: Test
         run: bun test
@@ -87,6 +96,8 @@ jobs:
           - bun: "1.4.4"
             postgres: "14"
           - bun: "1.4.4"
+            postgres: "18"
+          - bun: "1.5.0"
             postgres: "18"
           - bun: "latest"
             postgres: "18"
@@ -233,7 +244,7 @@ jobs:
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: "1.4.2"
+          bun-version: "1.5.0"
 
       - name: Install
         run: bun install --frozen-lockfile

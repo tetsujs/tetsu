@@ -25,7 +25,7 @@ function until(signal: AbortSignal): Promise<void> {
 }
 
 /** A feed with nothing to say: only the end of the stream ends it. */
-// biome-ignore lint/correctness/useYield: it waits instead.
+// eslint-disable-next-line require-yield -- it waits instead.
 async function* quiet(signal: AbortSignal) {
   await until(signal);
 }

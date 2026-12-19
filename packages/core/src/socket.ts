@@ -345,8 +345,7 @@ const socketOpen = 1;
 
 /** A frame that passed the schema, or the reasons it did not. */
 type Checked =
-  | { readonly value: unknown }
-  | { readonly issues: ValidationIssue[] };
+  { readonly value: unknown } | { readonly issues: ValidationIssue[] };
 
 /**
  * Runs one frame through the endpoint's message schema.

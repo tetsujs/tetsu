@@ -81,8 +81,7 @@ a[rel="me"]:hover {
 
   .main-frame {
     padding-inline-start: calc(
-      var(--sl-content-inline-start, 0rem) +
-      var(--tetsu-gutter)
+      var(--sl-content-inline-start, 0rem) + var(--tetsu-gutter)
     );
     padding-inline-end: var(--tetsu-gutter);
   }
@@ -105,14 +104,12 @@ a[rel="me"]:hover {
  */
 @layer tetsu.before-starlight {
   .expressive-code .twoslash-static .twoslash-popup-code {
-    /* biome-ignore lint/complexity/noImportantStyles: only an important rule outranks the plugin's */
     max-width: min(600px, calc(100cqi - 3rem)) !important;
   }
 }
 
 @media (max-width: 50rem) {
   .expressive-code .twoslash-static {
-    /* biome-ignore lint/complexity/noImportantStyles: the plugin sets the margin inline */
     margin-left: 0 !important;
   }
 }

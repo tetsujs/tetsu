@@ -73,8 +73,7 @@ interface FileDocs {
 
 /** What {@link fileDocs} returns: one file, or an array of them. */
 export type FileSchemaDocs =
-  | FileDocs
-  | { readonly type: "array"; readonly items: FileDocs };
+  FileDocs | { readonly type: "array"; readonly items: FileDocs };
 
 /**
  * The key carrying the documentation shape.
