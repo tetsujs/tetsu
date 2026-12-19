@@ -59,8 +59,8 @@ try {
 } finally {
   vite.kill();
   await vite.exited;
-  api.stop(true);
-  application.stop(true);
+  await api.stop(true);
+  await application.stop(true);
 }
 
 if (failed) {

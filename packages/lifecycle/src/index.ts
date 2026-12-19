@@ -436,8 +436,12 @@ export function onShutdownSignals(
     }
   };
 
+  const onSignal = (): void => {
+    void handle();
+  };
+
   for (const signal of signals) {
-    process.on(signal, handle);
+    process.on(signal, onSignal);
   }
 
   return {
@@ -446,7 +450,7 @@ export function onShutdownSignals(
 
     detach: () => {
       for (const signal of signals) {
-        process.off(signal, handle);
+        process.off(signal, onSignal);
       }
     },
   };

@@ -547,7 +547,7 @@ describe("the pre-stop delay", () => {
 });
 
 describe("the stopping signal", () => {
-  test("is quiet until a stop is asked for", () => {
+  test("is quiet until a stop is asked for", async () => {
     const server = Bun.serve({ port: 0, fetch: () => new Response("ok") });
 
     const { stopping, detach } = onShutdownSignals(server, { exit: false });
@@ -555,7 +555,7 @@ describe("the stopping signal", () => {
     expect(stopping.aborted).toBe(false);
 
     detach();
-    server.stop(true);
+    await server.stop(true);
   });
 
   test("fires before the delay, so readiness can answer during it", async () => {
@@ -642,7 +642,7 @@ describe("a server whose stop fails", () => {
 });
 
 describe("the draining signal", () => {
-  test("is quiet until the server is about to stop", () => {
+  test("is quiet until the server is about to stop", async () => {
     const server = Bun.serve({ port: 0, fetch: () => new Response("ok") });
 
     const { draining, detach } = onShutdownSignals(server, { exit: false });
@@ -650,7 +650,7 @@ describe("the draining signal", () => {
     expect(draining.aborted).toBe(false);
 
     detach();
-    server.stop(true);
+    await server.stop(true);
   });
 
   test("fires after the pre-stop delay, when the server starts to stop", async () => {

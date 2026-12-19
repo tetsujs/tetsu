@@ -444,7 +444,7 @@ describe("Bun.serve integration", () => {
       expect(head.status).toBe(200);
       expect(await head.text()).toBe("");
     } finally {
-      server.stop(true);
+      await server.stop(true);
     }
   });
 
@@ -456,7 +456,7 @@ describe("Bun.serve integration", () => {
 
       expect(denied.status).toBe(403);
     } finally {
-      server.stop(true);
+      await server.stop(true);
     }
   });
 });

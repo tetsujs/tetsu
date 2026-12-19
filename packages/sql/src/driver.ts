@@ -372,7 +372,7 @@ class BunConnection implements DatabaseConnection {
     const signal = options?.signal;
     const drop = () => {
       if (!query.active) {
-        query.cancel();
+        void query.cancel();
       }
     };
 

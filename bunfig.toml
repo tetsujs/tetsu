@@ -7,12 +7,29 @@ pathIgnorePatterns = ["packages/sql/**"]
 
 [lint]
 ignorePatterns = ["**/migrations/**", "site/src/assets/**", "site/public/**"]
+maxWarnings = 0
 
 [lint.rules]
 "@typescript-eslint/no-empty-object-type" = [
   "warn",
   { allowInterfaces = "with-single-extends" },
 ]
+"@typescript-eslint/no-floating-promises" = "error"
+"@typescript-eslint/no-misused-promises" = "error"
+"@typescript-eslint/switch-exhaustiveness-check" = [
+  "error",
+  { considerDefaultExhaustiveForUnions = true },
+]
+"@typescript-eslint/require-array-sort-compare" = "error"
+"@typescript-eslint/no-array-delete" = "error"
+"@typescript-eslint/no-for-in-array" = "error"
+"@typescript-eslint/no-deprecated" = "warn"
+"@typescript-eslint/no-implied-eval" = "error"
+"eqeqeq" = "error"
+"no-eval" = "error"
+"no-new-func" = "error"
+"no-plusplus" = "error"
+"no-self-compare" = "error"
 
 [[lint.overrides]]
 files = ["**/*.test-d.ts"]

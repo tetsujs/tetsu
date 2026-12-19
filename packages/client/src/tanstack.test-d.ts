@@ -351,6 +351,7 @@ export function Solid() {
 export async function Keys() {
   const options = q.get("/users/:id").queryOptions({ params: { id: 1 } });
 
+  // eslint-disable-next-line @typescript-eslint/no-deprecated -- exercises compatibility with prefetchQuery
   await queryClient.prefetchQuery(options);
 
   const fetched = await queryClient.query(options);
@@ -376,6 +377,7 @@ export async function Keys() {
     getNextPageParam: (last) => last.next,
   });
 
+  // eslint-disable-next-line @typescript-eslint/no-deprecated -- exercises compatibility with prefetchInfiniteQuery
   await queryClient.prefetchInfiniteQuery(infinite);
 
   const all = await queryClient.infiniteQuery(infinite);

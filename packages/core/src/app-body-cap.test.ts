@@ -56,7 +56,7 @@ describe("the cap carried on the app", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ length: 140 * mib });
 
-    server.stop(true);
+    await server.stop(true);
   }, 120_000);
 
   test("the framework's limit still fires first, with its own envelope", async () => {
@@ -78,7 +78,7 @@ describe("the cap carried on the app", () => {
       error: "BODY_TOO_LARGE",
     });
 
-    server.stop(true);
+    await server.stop(true);
   }, 120_000);
 
   test("a value after the spread still wins, because that is what spreading means", async () => {
@@ -97,6 +97,6 @@ describe("the cap carried on the app", () => {
 
     expect(res.status).toBe(413);
 
-    server.stop(true);
+    await server.stop(true);
   });
 });
