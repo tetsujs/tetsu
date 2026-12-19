@@ -38,8 +38,8 @@ import { describeQueries } from "./describe.ts";
 import { checkJournal, migrateScratch, resolveJournal } from "./migrate.ts";
 import { readMigrations } from "./migration-files.ts";
 import { readQueryFiles } from "./query-files.ts";
-import { render } from "./render.ts";
 import { renderQueries } from "./render-queries.ts";
+import { render } from "./render.ts";
 import { createScratch } from "./scratch.ts";
 import { socketOf, Wire } from "./wire.ts";
 

@@ -13,7 +13,7 @@
 
 import { describe, expect, test } from "bun:test";
 import type { Requires, StandardSchemaV1 } from "@tetsujs/core";
-import { createApp, HttpError, hook, route, signedCookie } from "@tetsujs/core";
+import { createApp, hook, HttpError, route, signedCookie } from "@tetsujs/core";
 import { serve } from "@tetsujs/core/testing";
 import { openapi } from "@tetsujs/openapi";
 import type { RateLimitStore } from "./index.ts";

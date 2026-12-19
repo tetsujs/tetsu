@@ -16,8 +16,8 @@ import { serve, testCtx } from "@tetsujs/core/testing";
 import {
   MemoryTodoStore,
   type Todo,
-  type TodoStore,
   todosController,
+  type TodoStore,
 } from "./todos.ts";
 
 describe("a handler, called directly", () => {

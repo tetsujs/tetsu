@@ -17,13 +17,7 @@
  * `unknown` is for a type the table does not know.
  */
 export type Reads =
-  | "boolean"
-  | "number"
-  | "bigint"
-  | "string"
-  | "Date"
-  | "Buffer"
-  | "unknown";
+  "boolean" | "number" | "bigint" | "string" | "Date" | "Buffer" | "unknown";
 
 /**
  * A column type whose values are written as more than they read as, by

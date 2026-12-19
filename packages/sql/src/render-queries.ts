@@ -3,7 +3,7 @@
  * out as a function of its own, with the interfaces of its rows and of its
  * parameters.
  *
- * It is laid out as the file of types is, as Prettier and Biome lay out
+ * It is laid out as the file of types is, as Prettier and `bun fmt` lay out
  * code by default, so that such a formatter leaves it as it is. The types
  * of the database come from the file of types, as a namespace, so that no
  * name of the one is taken for a name of the other.
@@ -185,7 +185,8 @@ function template(text: string): string {
 
 /**
  * A member of an interface, its type and NULL when it may be NULL. Too
- * long, its type is broken as Biome breaks it: a union a member a line,
+ * long, its type is broken as Prettier and `bun fmt` break it: a union
+ * goes on a line of its own when that fits, otherwise one member a line,
  * unless it is one name and NULL, which stays as it is; an array of such
  * a union, inside its brackets.
  */
@@ -202,7 +203,11 @@ function member(name: string, type: TsType, nullable: boolean): string {
   }
 
   if (whole.kind === "union" && !hugs(whole)) {
-    return `  ${key}:\n${broken(whole, "    ")};`;
+    const indented = `    ${textOf(whole)};`;
+
+    return !tooWide(indented)
+      ? `  ${key}:\n${indented}`
+      : `  ${key}:\n${broken(whole, "    ")};`;
   }
 
   if (
@@ -210,7 +215,10 @@ function member(name: string, type: TsType, nullable: boolean): string {
     whole.element.kind === "union" &&
     !hugs(whole.element)
   ) {
-    return `  ${key}: ${whole.readonly ? "readonly " : ""}(\n${broken(whole.element, "    ")}\n  )[];`;
+    const indented = `    ${textOf(whole.element)}`;
+    const body = !tooWide(indented) ? indented : broken(whole.element, "    ");
+
+    return `  ${key}: ${whole.readonly ? "readonly " : ""}(\n${body}\n  )[];`;
   }
 
   return line;

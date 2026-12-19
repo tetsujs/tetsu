@@ -16,7 +16,7 @@ import {
 import { connect } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { createApp, group, HttpError, hook, route } from "@tetsujs/core";
+import { createApp, group, hook, HttpError, route } from "@tetsujs/core";
 import { captureErrors, serve, testCtx } from "@tetsujs/core/testing";
 import { staticFiles } from "./index.ts";
 

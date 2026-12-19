@@ -171,12 +171,10 @@ describe("generateContract", () => {
     await Bun.write(out, text);
 
     expect(text).toContain("meta?: any;");
-    // biome-ignore lint/suspicious/noTemplateCurlyInString: a type's text.
     expect(text).toContain("key: `user_${string}`;");
     expect(text).toContain("list: ({} | null)[];");
     expect(text).toContain("body: Recursive1;");
     expect(text).toContain("shout: Uppercase<string>;");
-    // biome-ignore lint/suspicious/noTemplateCurlyInString: a type's text.
     expect(text).toContain("quoted: `a\\`\\${b}${number}`;");
     expect(text).not.toContain("__object");
     expect(text).not.toContain("$brand");

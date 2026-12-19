@@ -77,7 +77,7 @@ function connectionOf(trx: Transaction<unknown>): Promise<object> {
  * it.
  */
 export async function atomic<DB, T>(
-  // biome-ignore lint/suspicious/noExplicitAny: a Kysely of any database, which its `dynamic` names.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- a Kysely of any database, which its `dynamic` names.
   executor: Kysely<any> & { readonly dynamic: DynamicModule<DB> },
   work: (trx: Transaction<DB>) => Promise<T>,
 ): Promise<T> {

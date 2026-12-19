@@ -96,7 +96,7 @@ class FeedController {
     handler: (ctx) =>
       sse(
         ctx,
-        // biome-ignore lint/correctness/useYield: it fails before it yields.
+        // eslint-disable-next-line require-yield -- it fails before it yields.
         async function* () {
           throw new Error("subscription never opened");
         },
@@ -246,7 +246,7 @@ class ParkedController {
     handler: (ctx) =>
       sse(
         ctx,
-        // biome-ignore lint/correctness/useYield: it waits instead.
+        // eslint-disable-next-line require-yield -- it waits instead.
         async function* (signal) {
           cleaned.push("parked source started");
 

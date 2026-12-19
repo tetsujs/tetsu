@@ -111,8 +111,7 @@ export type InfiniteQueryKey<M extends Method, P extends string> = readonly [
 
 /** What {@link Endpoint.key} returns: a key, or the start of one. */
 export type PartialQueryKey<M extends Method, P extends string> =
-  | readonly [method: M, path: P]
-  | readonly [method: M, path: P, input: object];
+  readonly [method: M, path: P] | readonly [method: M, path: P, input: object];
 
 /** The options of a query, for `useQuery`, `createQuery`, `prefetchQuery`. */
 export interface QueryOptions<D, E, K extends readonly unknown[]> {
@@ -186,10 +185,7 @@ export interface InfiniteInput<
  * `void` when the call needs none, so `mutate()` takes nothing.
  */
 export type VariablesOf<R extends RouteContract, O extends ClientTypes> =
-  CallArgs<R, SharedOf<O>> extends [options: infer X]
-    ? X
-    : // biome-ignore lint/suspicious/noConfusingVoidType: what lets `mutate()` go without an argument
-      Input<R, O> | void;
+  CallArgs<R, SharedOf<O>> extends [options: infer X] ? X : Input<R, O> | void;
 
 /** Part of what a call sends, each part partly, as a key may hold it. */
 type Partly<X> = {

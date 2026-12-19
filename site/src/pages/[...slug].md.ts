@@ -1,5 +1,5 @@
-import { type CollectionEntry, getCollection } from "astro:content";
 import type { APIRoute, GetStaticPaths } from "astro";
+import { type CollectionEntry, getCollection } from "astro:content";
 // The converter `llms-full.txt` is made with, so a page's Markdown is the same text, cleaned
 // the same way. The package exports only its integration; the version is pinned.
 import { entryToSimpleMarkdown } from "../../node_modules/starlight-llms-txt/entryToSimpleMarkdown.ts";

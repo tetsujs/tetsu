@@ -13,7 +13,7 @@
 
 import { SQL } from "bun";
 import type { Target } from "./targets.ts";
-import { ITEMS, item, LANES, targets } from "./targets.ts";
+import { item, ITEMS, LANES, targets } from "./targets.ts";
 
 /** What one operation of a target reads. */
 export interface Reading {

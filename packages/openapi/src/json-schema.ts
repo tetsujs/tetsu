@@ -18,13 +18,7 @@
 
 /** A primitive type name of JSON Schema. */
 export type JsonSchemaType =
-  | "string"
-  | "number"
-  | "integer"
-  | "boolean"
-  | "object"
-  | "array"
-  | "null";
+  "string" | "number" | "integer" | "boolean" | "object" | "array" | "null";
 
 /**
  * A schema: an object of keywords, or `true` and `false` — the schemas

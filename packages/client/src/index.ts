@@ -123,9 +123,7 @@ export interface ClientOptions {
    * the current one. A header a call sets wins over these.
    */
   readonly headers?:
-    | HeadersInput
-    | (() => HeadersInput | Promise<HeadersInput>)
-    | undefined;
+    HeadersInput | (() => HeadersInput | Promise<HeadersInput>) | undefined;
 
   /** The `fetch` to send with. The global `fetch` by default. */
   readonly fetch?: Fetch | undefined;

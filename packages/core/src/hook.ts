@@ -87,7 +87,6 @@ export type ReqOf<H> = H extends Hook<SlotName, infer R, unknown> ? R : never;
  */
 export type ExtOf<H> = H extends Hook<SlotName, unknown, infer E> ? E : never;
 
-// biome-ignore lint/suspicious/noConfusingVoidType: void is a legal return of an observing hook and must be excludable
 type Skipped = void | undefined | null;
 
 type NonExt = Response | Skipped;
@@ -142,7 +141,6 @@ type CleanExt<R> = [Exclude<Awaited<R>, NonExt>] extends [never]
     ? StripOwned<Exclude<Awaited<R>, NonExt>>
     : Partial<StripOwned<Exclude<Awaited<R>, NonExt>>>;
 
-// biome-ignore lint/suspicious/noConfusingVoidType: hooks that only observe legitimately return nothing
 type HookReturn = object | Response | void | undefined;
 
 /**
@@ -151,7 +149,6 @@ type HookReturn = object | Response | void | undefined;
  * only a `Response` from this slot, and `{ status: 409 }` would become a
  * `500` without a word.
  */
-// biome-ignore lint/suspicious/noConfusingVoidType: a hook that passes the error on returns nothing
 type ErrorHookReturn = Response | void | undefined;
 
 interface HookFactory<
@@ -159,12 +156,10 @@ interface HookFactory<
   SlotBase extends BaseCtx,
   Return = HookReturn,
 > {
-  // biome-ignore lint/suspicious/noConfusingVoidType: the default of a hook that returns nothing
   <R extends Return | Promise<Return> | void = void>(
     fn: (ctx: SlotBase) => R,
   ): Hook<Slot, SlotBase, CleanExt<R>>;
 
-  // biome-ignore lint/suspicious/noConfusingVoidType: the default of a hook that returns nothing
   <C extends BaseCtx, R extends Return | Promise<Return> | void = void>(
     fn: (ctx: C) => R,
   ): Hook<Slot, C, CleanExt<R>>;

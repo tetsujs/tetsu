@@ -1,12 +1,12 @@
 /**
  * The generated file: the model of a database, written out as Kysely types.
  *
- * It is laid out as Prettier, and Biome set to spaces, lay out code by
- * default — two spaces, double quotes, a line of 80 — so that such a
- * formatter leaves it as it is. Where a line is too long, it is broken the
- * way they break it, for the shapes the file holds. A formatter set
- * otherwise may lay it out its own way: `tetsu-sql types:generate --check`
- * compares the code, not its layout.
+ * It is laid out as Prettier and `bun fmt` lay out code by default — two
+ * spaces, double quotes, a line of 80 — so that such a formatter leaves it
+ * as it is. Where a line is too long, it is broken the way they break it,
+ * for the shapes the file holds. A formatter set otherwise may lay it out
+ * its own way: `tetsu-sql types:generate --check` compares the code, not
+ * its layout.
  *
  * @module
  */
@@ -230,18 +230,22 @@ function alias(each: Alias): string {
 }
 
 /**
- * A type made of members: on one line when it fits, otherwise one member
- * a line; `never` when there is none.
+ * A type made of members: on one line when it fits, on a line of its own
+ * after `=` when that fits, otherwise one member a line; `never` when
+ * there is none.
  */
 function union(head: string, members: readonly string[]): string {
-  const flat = `${head} = ${members.length === 0 ? "never" : members.join(" | ")};`;
+  const body = members.length === 0 ? "never" : members.join(" | ");
+  const flat = `${head} = ${body};`;
 
   if (!tooWide(flat)) {
     return flat;
   }
 
-  if (members.length === 1) {
-    return `${head} =\n  ${members[0]};`;
+  const indented = `  ${body};`;
+
+  if (members.length === 1 || !tooWide(indented)) {
+    return `${head} =\n${indented}`;
   }
 
   return `${head} =\n${members.map((member) => `  | ${member}`).join("\n")};`;
@@ -286,8 +290,8 @@ function empty(key: string): string {
  * its NULL goes inside `GeneratedAlways`; any other column's goes after.
  *
  * Too long, the line is broken as a formatter breaks it. A nullable
- * keyword goes one member a line. A generic around a generic, or around a
- * nullable keyword, has its argument on a line of its own. A union of
+ * keyword goes on a line of its own. A generic around a generic, or around
+ * a nullable keyword, has its argument on a line of its own. A union of
  * NULL and a name or a generic hugs its line, as does anything else.
  */
 function property(column: Column, indent: string): string {
@@ -307,7 +311,7 @@ function property(column: Column, indent: string): string {
   }
 
   if (outer === undefined && after !== "" && KEYWORDS.has(inner)) {
-    return `${indent}${key}:\n${indent}  | ${inner}\n${indent}  | null;`;
+    return `${indent}${key}:\n${indent}  ${inner} | null;`;
   }
 
   const breaks = inner.endsWith(" | null")
@@ -439,7 +443,7 @@ export function keyOf(name: string): string {
 
 /**
  * A string, in double quotes unless it holds more of them than of single
- * ones, which is how Prettier and Biome choose.
+ * ones, which is how Prettier and `bun fmt` choose.
  */
 export function stringLiteral(value: string): string {
   const json = JSON.stringify(value);

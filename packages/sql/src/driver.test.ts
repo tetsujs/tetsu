@@ -30,6 +30,7 @@ interface Database {
   readonly sources: { readonly id: number };
 }
 
+// eslint-disable-next-line prefer-const -- registered in afterAll before testDatabase()
 let db: Kysely<Database>;
 
 afterAll(async () => {

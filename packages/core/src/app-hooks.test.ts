@@ -501,7 +501,6 @@ describe("failing error mapper", () => {
 
 describe("thenable results", () => {
   const lazy = <T>(value: T) => ({
-    // biome-ignore lint/suspicious/noThenProperty: a non-Promise thenable is exactly what these tests exercise
     then: (resolve: (v: T) => unknown) => resolve(value),
   });
 
@@ -934,7 +933,6 @@ describe("observers after an async one", () => {
               () =>
                 ({
                   // A thenable whose `then` itself throws.
-                  // biome-ignore lint/suspicious/noThenProperty: the point.
                   then: () => {
                     throw new Error("broken thenable");
                   },

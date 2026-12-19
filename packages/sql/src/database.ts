@@ -18,21 +18,20 @@ import type { Schema } from "./schema.ts";
  * the address, which the URL is, and those the package sets itself,
  * `bigint` and `adapter`.
  */
-export interface DatabaseOptions
-  extends Omit<
-    SQL.PostgresOrMySQLOptions,
-    | "url"
-    | "host"
-    | "hostname"
-    | "port"
-    | "username"
-    | "user"
-    | "database"
-    | "db"
-    | "adapter"
-    | "bigint"
-    | "allowPublicKeyRetrieval"
-  > {
+export interface DatabaseOptions extends Omit<
+  SQL.PostgresOrMySQLOptions,
+  | "url"
+  | "host"
+  | "hostname"
+  | "port"
+  | "username"
+  | "user"
+  | "database"
+  | "db"
+  | "adapter"
+  | "bigint"
+  | "allowPublicKeyRetrieval"
+> {
   /**
    * A `postgres://` URL of the database: the server, the user and the
    * database it names are the ones used. The database is given apart from
@@ -147,9 +146,10 @@ export function checkBun(version: string): void {
     /^(\d+)\.(\d+)\.(\d+)/.exec(version)?.slice(1) ?? []
   ).map(Number);
 
-  if (
-    !(major > 1 || (major === 1 && (minor > 4 || (minor === 4 && patch >= 4))))
-  ) {
+  if (!(
+    major > 1 ||
+    (major === 1 && (minor > 4 || (minor === 4 && patch >= 4)))
+  )) {
     throw new Error(
       `@tetsujs/sql needs Bun 1.4.4 or later, and this is Bun ${version}`,
     );

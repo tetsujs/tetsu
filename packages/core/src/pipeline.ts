@@ -70,7 +70,7 @@ import { extendContext } from "./guard.ts";
 import type { AnyHook, SlotName } from "./hook.ts";
 import { isThenable } from "./internal.ts";
 import type { Reporter } from "./report.ts";
-import { ResponseContractError, reporterKey } from "./report.ts";
+import { reporterKey, ResponseContractError } from "./report.ts";
 import { checkAnswer, responseContractFor, validate } from "./validate.ts";
 import {
   applyOutgoingHeaders,

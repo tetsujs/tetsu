@@ -1,14 +1,13 @@
 /**
  * Writing the file of queries: each shape its declarations take, short and
- * too long for a line, and the whole file held to Biome with the
- * repository's settings — Prettier's defaults — which must leave it as it
- * is and find nothing to lint.
+ * too long for a line, and the whole file held to `bun fmt` and `bun lint`
+ * with the repository's settings — Prettier's defaults — which must leave
+ * it as it is and find nothing to lint.
  *
  * @module
  */
 
-import { afterAll, describe, expect, test } from "bun:test";
-import { mkdtemp, rm } from "node:fs/promises";
+import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import type { TsType, Values } from "./catalog.ts";
 import type { DescribedField, DescribedQuery } from "./describe.ts";
@@ -16,32 +15,52 @@ import { parseQuery } from "./query-files.ts";
 import { renderQueries } from "./render-queries.ts";
 
 const root = join(import.meta.dir, "../../..");
-const biome = join(root, "node_modules/.bin/biome");
+const hasBuiltins = Bun.semver.order(Bun.version, "1.5.0") >= 0;
 
-/**
- * A directory in the package, so that the repository's settings hold for
- * it, which git ignores in case a run ends before it is removed.
- */
-const scratch = await mkdtemp(join(import.meta.dir, "../test-utils/render-"));
+/** What `bun fmt` and `bun lint` say of a generated source. */
+function check(source: string) {
+  if (!hasBuiltins) {
+    return { exitCode: 0, output: "" };
+  }
 
-afterAll(async () => {
-  await rm(scratch, { recursive: true, force: true });
-});
-
-/** What `biome check` says of a source, kept in a file of the package. */
-async function check(source: string) {
-  const path = join(scratch, `${Bun.randomUUIDv7()}.ts`);
-
-  await Bun.write(path, source);
-
-  const result = Bun.spawnSync(
-    [biome, "check", "--vcs-use-ignore-file=false", path],
-    { cwd: root, stdout: "pipe", stderr: "pipe" },
+  const fmt = Bun.spawnSync(
+    [
+      process.execPath,
+      "fmt",
+      "--no-script",
+      "--stdin-filepath=packages/sql/queries.generated.ts",
+    ],
+    {
+      cwd: root,
+      stdin: Buffer.from(source),
+      stdout: "pipe",
+      stderr: "pipe",
+    },
   );
+  const formatted = fmt.stdout.toString();
+  const lint = Bun.spawnSync(
+    [
+      process.execPath,
+      "lint",
+      "--no-script",
+      "--max-warnings=0",
+      "--stdin",
+      "--stdin-filename=packages/sql/queries.generated.ts",
+    ],
+    {
+      cwd: root,
+      stdin: Buffer.from(source),
+      stdout: "pipe",
+      stderr: "pipe",
+    },
+  );
+  const ok = fmt.exitCode === 0 && formatted === source && lint.exitCode === 0;
 
   return {
-    exitCode: result.exitCode,
-    output: `${result.stdout.toString()}${result.stderr.toString()}`,
+    exitCode: ok ? 0 : 1,
+    output: ok
+      ? ""
+      : `${formatted === source ? "" : `reformatted:\n${formatted}\n`}${fmt.stderr.toString()}${lint.stdout.toString()}${lint.stderr.toString()}`,
   };
 }
 
@@ -246,25 +265,19 @@ export function ab(db: Kysely<Database.DB>, params: AbParams): Promise<bigint> {
 
   test("quotes a key that is not a name, and escapes the text as a template", async () => {
     const source = file(
-      query(
-        "odd",
-        // biome-ignore lint/suspicious/noTemplateCurlyInString: the text of the query holds what a template would read as a placeholder
-        'select 1 as "Mixed Case", 2 as "2fa", \'`${x}\\\'\' as y',
-        {
-          fields: [
-            { name: "Mixed Case", values: BIGINT, nullable: false },
-            { name: "2fa", values: BIGINT, nullable: false },
-            { name: "__proto__", values: BIGINT, nullable: false },
-          ],
-        },
-      ),
+      query("odd", 'select 1 as "Mixed Case", 2 as "2fa", \'`${x}\\\'\' as y', {
+        fields: [
+          { name: "Mixed Case", values: BIGINT, nullable: false },
+          { name: "2fa", values: BIGINT, nullable: false },
+          { name: "__proto__", values: BIGINT, nullable: false },
+        ],
+      }),
     );
 
     expect(source).toContain(
       '  "Mixed Case": bigint;\n  "2fa": bigint;\n  __proto__: bigint;',
     );
     expect(source).toContain(
-      // biome-ignore lint/suspicious/noTemplateCurlyInString: the template the file writes holds the placeholder escaped
       '  text: `select 1 as "Mixed Case", 2 as "2fa", \'\\`\\${x}\\\\\'\' as y`,',
     );
     expect((await check(source)).exitCode).toBe(0);
@@ -288,9 +301,8 @@ describe("a declaration too long for its line", () => {
     const name = "theOrdersOfACustomerThatArePaidAndShippedAndNotYetReceived";
     const source = file(query(name, "select 1 as id where 1 = :id"));
 
-    expect(
-      source,
-    ).toContain(`const THE_ORDERS_OF_A_CUSTOMER_THAT_ARE_PAID_AND_SHIPPED_AND_NOT_YET_RECEIVED =
+    expect(source)
+      .toContain(`const THE_ORDERS_OF_A_CUSTOMER_THAT_ARE_PAID_AND_SHIPPED_AND_NOT_YET_RECEIVED =
   {
     text: \`select 1 as id where 1 = $1\`,
     names: ["id"],
@@ -333,7 +345,7 @@ describe("a declaration too long for its line", () => {
     });
   });
 
-  test("breaks a member's type as Biome does, and leaves one name and NULL as it is", async () => {
+  test("breaks a member's type as Prettier and bun fmt do, and leaves one name and NULL as it is", async () => {
     const date = keyword("Date");
     const string = keyword("string");
     const nulls = {
@@ -341,6 +353,14 @@ describe("a declaration too long for its line", () => {
       members: [string, keyword("null")],
     } as const;
     const alias: TsType = { kind: "alias", name: "BillingInvoicesState" };
+    const wideUnion: TsType = {
+      kind: "union",
+      members: [
+        { kind: "alias", name: "BillingInvoicesStateOne" },
+        { kind: "alias", name: "BillingInvoicesStateTwo" },
+        { kind: "alias", name: "BillingInvoicesStateThree" },
+      ],
+    };
     const key =
       "the_state_of_the_invoice_that_was_placed_long_ago_and_very_long";
     const source = file(
@@ -384,6 +404,19 @@ describe("a declaration too long for its line", () => {
             }),
             nullable: false,
           },
+          { name: `${key}_wide`, values: same(wideUnion), nullable: true },
+          {
+            name: `${key}_wide_arr`,
+            values: same({
+              kind: "array",
+              element: {
+                kind: "union",
+                members: [wideUnion, keyword("null")],
+              },
+              readonly: true,
+            }),
+            nullable: false,
+          },
         ],
       }),
     );
@@ -391,30 +424,35 @@ describe("a declaration too long for its line", () => {
     expect(body(source)).toStartWith(`/** A row of {@link long}. */
 export interface LongRow {
   ${key}_a:
-    | bigint
-    | null;
+    bigint | null;
   ${key}_b:
-    | Date
-    | string;
+    Date | string;
   ${key}_c: readonly (
-    | string
-    | null
+    string | null
   )[];
   ${key}_d:
-    | (string | null)[]
-    | null;
+    (string | null)[] | null;
   ${key}_and_more: Database.BillingInvoicesState | null;
   ${key}_and_also: Date | null;
   ${key}_and_then: readonly Database.BillingInvoicesState[];
   ${key}_at: readonly (
-    | Date
-    | string
+    Date | string | null
+  )[];
+  ${key}_wide:
+    | Database.BillingInvoicesStateOne
+    | Database.BillingInvoicesStateTwo
+    | Database.BillingInvoicesStateThree
+    | null;
+  ${key}_wide_arr: readonly (
+    | Database.BillingInvoicesStateOne
+    | Database.BillingInvoicesStateTwo
+    | Database.BillingInvoicesStateThree
     | null
   )[];
 }`);
-    expect(await check(source)).toEqual({
+    expect(check(source)).toEqual({
       exitCode: 0,
-      output: expect.any(String),
+      output: "",
     });
   });
 });

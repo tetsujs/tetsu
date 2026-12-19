@@ -11,7 +11,7 @@ import { SQL } from "bun";
  * Empty here: each generated file adds the names of its database, so that
  * a name none of them holds is a type error.
  */
-// biome-ignore lint/suspicious/noEmptyInterface: generated files add to it, which a type alias cannot be
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- generated files add to it, which a type alias cannot be
 export interface Constraints {}
 
 /**

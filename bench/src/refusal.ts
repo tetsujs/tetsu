@@ -35,7 +35,7 @@
  * @module
  */
 
-import { createApp, errorBody, HttpError, hook, route } from "@tetsujs/core";
+import { createApp, errorBody, hook, HttpError, route } from "@tetsujs/core";
 import { bench, run, summary } from "mitata";
 
 const status = 429;

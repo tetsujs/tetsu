@@ -113,9 +113,8 @@ const kept = "as it is";
 First release.
 `;
 
-  expect(
-    releaseNotes(wrapped, "0.2.0", "https://github.com/tetsujs/tetsu"),
-  ).toBe(`### Added
+  expect(releaseNotes(wrapped, "0.2.0", "https://github.com/tetsujs/tetsu"))
+    .toBe(`### Added
 
 - \`@tetsujs/static\`: serves the files of a directory, a built site or assets, inside the pipeline.
 - A list inside an entry:

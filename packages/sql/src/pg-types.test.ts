@@ -29,12 +29,14 @@ const strings = new SQL(url, { bigint: false });
 
 beforeAll(async () => {
   await sql
-    .unsafe(`
+    .unsafe(
+      `
     create extension if not exists citext;
     create type mood as enum ('happy', 'sad');
     create type pair as (n int4, s text);
     create type float_range as range (subtype = float8);
-  `)
+  `,
+    )
     .simple();
 });
 

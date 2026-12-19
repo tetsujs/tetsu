@@ -1,6 +1,6 @@
+import { browser } from "$app/env";
 import { QueryClient } from "@tanstack/svelte-query";
 import { retry } from "#lib/api.ts";
-import { browser } from "$app/env";
 import type { LayoutLoad } from "./$types";
 
 export const load: LayoutLoad = () => ({

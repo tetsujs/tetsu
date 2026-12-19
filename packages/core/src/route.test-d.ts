@@ -761,7 +761,7 @@ route({
 
 route({ method: "GET", path: "/opaque", handler: (): unknown => "anything" });
 
-// biome-ignore lint/suspicious/noExplicitAny: untyped data is the case.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped data is the case.
 declare const parsed: any;
 
 route({ method: "GET", path: "/parsed", handler: () => parsed });
@@ -989,7 +989,6 @@ export type responseEntryCases = [
     >
   >,
   Expect<
-    // biome-ignore lint/suspicious/noConfusingVoidType: a handler that ends without a return produces void, which the result type carries and the check removes
     Equal<Exclude<EntryResult, Response | undefined | void>, { id: number }>
   >,
   Expect<
@@ -1003,7 +1002,6 @@ export type responseEntryCases = [
       HandlerResult<{
         response: { 200: { contentType: string }; 204: null };
       }>,
-      // biome-ignore lint/suspicious/noConfusingVoidType: the 204 is the one answered with nothing
       Response | undefined | void
     >
   >,
@@ -1028,7 +1026,6 @@ export type responseEntryCases = [
   Expect<
     Equal<
       HandlerResult<{ response: { 204: { contentType: "Application/JSON" } } }>,
-      // biome-ignore lint/suspicious/noConfusingVoidType: JSON without a body is a status that carries none
       Response | undefined | void
     >
   >,
@@ -1048,7 +1045,6 @@ export type maybeBodyCases = [
     Equal<
       Exclude<
         HandlerResult<{ response: { 201: typeof maybeBody } }>,
-        // biome-ignore lint/suspicious/noConfusingVoidType: a handler that ends without a return produces void, which the result type carries and the check removes
         Response | undefined | void
       >,
       { id: number }
@@ -1066,7 +1062,6 @@ export type maybeBodyCases = [
     Equal<
       Exclude<
         HandlerResult<{ response: { 201: typeof nullableBody } }>,
-        // biome-ignore lint/suspicious/noConfusingVoidType: a handler that ends without a return produces void, which the result type carries and the check removes
         Response | undefined | void
       >,
       { id: number }

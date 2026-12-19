@@ -1245,7 +1245,8 @@ describe("a baseline the journal refuses part of", () => {
     const records: BaselineRecord[] = [];
 
     await sql
-      .unsafe(`
+      .unsafe(
+        `
         create table migrations (name text primary key, checksum text not null, applied_at timestamptz not null default now());
         create function refuse_second() returns trigger language plpgsql as $$
           begin
@@ -1256,7 +1257,8 @@ describe("a baseline the journal refuses part of", () => {
             return new;
           end $$;
         create trigger refuse_second before insert on migrations
-          for each row execute function refuse_second();`)
+          for each row execute function refuse_second();`,
+      )
       .simple();
 
     await expect(

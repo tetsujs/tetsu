@@ -7,7 +7,7 @@
 
 import { describe, expect, test } from "bun:test";
 import type { StandardSchemaV1 } from "@tetsujs/core";
-import { createApp, HttpError, hook, httpError, route } from "@tetsujs/core";
+import { createApp, hook, HttpError, httpError, route } from "@tetsujs/core";
 import { serve } from "@tetsujs/core/testing";
 import { documented, openapi } from "./index.ts";
 import { assertDescribed } from "./testing.ts";

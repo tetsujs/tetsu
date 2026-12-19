@@ -18,7 +18,7 @@ import { createApp } from "./app.ts";
 import { HttpError } from "./error.ts";
 import { hook } from "./hook.ts";
 import type { FailureReport } from "./report.ts";
-import { ResponseContractError, reportFailure } from "./report.ts";
+import { reportFailure, ResponseContractError } from "./report.ts";
 import { route } from "./route.ts";
 import type { StandardSchemaV1 } from "./schema.ts";
 import { ws } from "./ws.ts";

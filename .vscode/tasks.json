@@ -1,0 +1,43 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "bun check",
+      "type": "shell",
+      "command": "bun check --no-script --no-pretty",
+      "group": "build",
+      "problemMatcher": ["$tsc"]
+    },
+    {
+      "label": "bun lint",
+      "type": "shell",
+      "command": "bun lint --no-script --max-warnings=0 -f unix",
+      "problemMatcher": {
+        "owner": "bun-lint",
+        "source": "bun lint",
+        "fileLocation": "absolute",
+        "pattern": {
+          "regexp": "^(.+?):(\\d+):(\\d+):\\s+(.*)\\s+\\[(Error|Warning)/([^\\]]+)\\]$",
+          "file": 1,
+          "line": 2,
+          "column": 3,
+          "message": 4,
+          "severity": 5,
+          "code": 6
+        }
+      }
+    },
+    {
+      "label": "bun fmt",
+      "type": "shell",
+      "command": "bun fmt --no-script",
+      "problemMatcher": []
+    },
+    {
+      "label": "bun lint:fix",
+      "type": "shell",
+      "command": "bun run lint:fix",
+      "problemMatcher": []
+    }
+  ]
+}

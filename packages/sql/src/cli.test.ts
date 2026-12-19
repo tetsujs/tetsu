@@ -370,7 +370,7 @@ describe("migrations:run", () => {
 
       await holder`select pg_advisory_unlock(1953722732, hashtext('public.cli_waiting'))`;
 
-      for (let chunk = await reader.read(); !chunk.done; ) {
+      for (let chunk = await reader.read(); !chunk.done;) {
         stdout += decoder.decode(chunk.value);
         chunk = await reader.read();
       }
@@ -904,18 +904,21 @@ describe("types:generate", () => {
     const dir = await directory();
     const out = join(dir, "db.generated.ts");
     const flags = ["--dir", migrations, "--url", url, "--out", out];
-    const biome = Bun.spawnSync(
-      [
-        join(root, "node_modules/.bin/biome"),
-        "format",
-        "--indent-style=tab",
-        "--javascript-formatter-quote-style=single",
-        "--semicolons=as-needed",
-        "--stdin-file-path=packages/sql/db.generated.ts",
-      ],
-      { cwd: root, stdin: Buffer.from(golden), stdout: "pipe" },
-    );
-    const reformatted = biome.stdout.toString();
+    const reformatted =
+      Bun.semver.order(Bun.version, "1.5.0") >= 0
+        ? Bun.spawnSync(
+            [
+              process.execPath,
+              "fmt",
+              "--no-script",
+              "--use-tabs",
+              "--single-quote",
+              "--no-semi",
+              "--stdin-filepath=packages/sql/db.generated.ts",
+            ],
+            { cwd: root, stdin: Buffer.from(golden), stdout: "pipe" },
+          ).stdout.toString()
+        : golden.replace(/^ {2}/gm, "\t").replaceAll("\n", "\r\n");
 
     await Bun.write(out, reformatted);
 

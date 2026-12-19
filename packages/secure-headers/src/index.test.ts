@@ -9,7 +9,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { createApp, group, HttpError, hook, route } from "@tetsujs/core";
+import { createApp, group, hook, HttpError, route } from "@tetsujs/core";
 import { serve } from "@tetsujs/core/testing";
 import { apiPolicy, secureHeaders } from "./index.ts";
 

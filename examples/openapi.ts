@@ -21,8 +21,8 @@ import {
   controller,
   createApp,
   group,
-  HttpError,
   hook,
+  HttpError,
   httpError,
   route,
 } from "@tetsujs/core";
