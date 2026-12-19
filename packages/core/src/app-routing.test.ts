@@ -410,11 +410,20 @@ describe("malformed request paths", () => {
     expect(observed).toEqual(["/files/%"]);
   });
 
-  test("an invalid escape decodes to the replacement character", async () => {
+  test("an invalid escape does not crash the router", async () => {
     const res = await filesRequest("/files/%zz");
+    const expected =
+      Bun.semver.order(Bun.version, "1.5.0") >= 0 ? "%zz" : "\uFFFD";
 
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ name: "�" });
+    expect(await res.json()).toEqual({ name: expected });
+  });
+
+  test("an invalid UTF-8 escape decodes to the replacement character", async () => {
+    const res = await filesRequest("/files/%ff");
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ name: "\uFFFD" });
   });
 
   test("valid escapes still decode", async () => {

@@ -133,20 +133,24 @@ async function clearJavaScript(dist: string): Promise<void> {
  * the package, read from the source maps — each one a copy of another
  * package's code, which the `external` list exists to prevent.
  *
- * Bun writes a map's `sources` relative to the output directory, not to
- * the map itself, so that is what they are resolved against.
+ * Before Bun 1.5, `Bun.build` wrote a map's `sources` relative to the
+ * output directory rather than to the map itself. From 1.5 on they follow
+ * the source map specification, relative to the map's own directory.
  */
 async function foreignSources(directory: string): Promise<string[]> {
   const dist = join(directory, "dist");
+  const fromMap = Bun.semver.order(Bun.version, "1.5.0") >= 0;
   const foreign: string[] = [];
 
   for await (const file of new Glob("**/*.js.map").scan(dist)) {
-    const map = (await Bun.file(join(dist, file)).json()) as {
+    const mapPath = join(dist, file);
+    const base = fromMap ? dirname(mapPath) : dist;
+    const map = (await Bun.file(mapPath).json()) as {
       sources: string[];
     };
 
     for (const source of map.sources) {
-      const path = resolve(dist, source);
+      const path = resolve(base, source);
 
       if (!path.startsWith(directory + sep)) {
         foreign.push(path);

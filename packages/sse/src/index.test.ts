@@ -179,7 +179,7 @@ class FeedController {
           while (true) {
             built.events += 1;
 
-            yield { data: "x".repeat(100) };
+            yield { data: "x".repeat(4096) };
           }
         },
         { heartbeatMs: 0 },
