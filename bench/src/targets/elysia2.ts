@@ -1,7 +1,7 @@
 /**
- * Elysia 2 (beta), in the configuration a variant names: `default`,
+ * Elysia 2, in the configuration a variant names: `default`,
  * `precompile` (every route compiled before listening). Its ahead-of-time
- * compilation is not an option but a build step: the `aot` variant is
+ * compilation is not an option but a build step: the `plugin-AOT` target is
  * this file bundled with `elysia/plugin/aot/bun`, which the benchmark
  * builds before it runs.
  *

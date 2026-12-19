@@ -1,20 +1,15 @@
 /**
- * Hono, with the router a variant names: `default` is `hono` (its
- * SmartRouter picking RegExpRouter), `quick` is `hono/quick`
- * (LinearRouter, which registers faster and matches slower).
+ * Hono with its default SmartRouter (picking RegExpRouter). Kept separate
+ * from `hono-quick.ts` so AOT compilation does not bundle both routers.
  *
  * @module
  */
 
 import { sValidator } from "@hono/standard-validator";
+import { Hono } from "hono";
 import { defineMiddleware } from "hono/handler";
 import { host } from "./host.ts";
 import { ItemSchema } from "./item.ts";
-
-const variant = Bun.env.BENCH_VARIANT ?? "default";
-
-const { Hono } =
-  variant === "quick" ? await import("hono/quick") : await import("hono");
 
 const auth = defineMiddleware<{ Variables: { user: { id: string } } }>(
   async (c, next) => {

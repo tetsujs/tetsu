@@ -253,14 +253,13 @@ handler that reads `ctx.user` needs `auth` on its own route.
 
 ## Where TypeScript on the server is going
 
-The first row of the table is closing. Bun is adding a type checker of its own,
+The first row of the table is closing. Bun now ships a type checker of its own,
 [`bun check`](https://bun.com/docs/runtime/check), ported from typescript-go to
-Rust and already in canary builds. `bun --check server.ts` checks the code before running
+Rust. `bun --check server.ts` checks the code before running
 it, and `bun test --check` checks it before the tests, so code with a type
-error no longer has to run at all. I tried the canary build on Tetsu's
-repository: on the same 1,588 files, it reported the same errors as `tsc`,
-with the same messages, in 0.22 seconds against 0.8 for TypeScript 7, on an
-M5 Pro. The TypeScript compiler itself was rewritten in Go, and TypeScript 7
+error no longer has to run at all. On Tetsu's repository (Bun 1.5.0, 2,413
+loaded files), `bun check` reports the same errors as `tsc` in 0.22 seconds
+against 0.43 for TypeScript 7.1, on an M5 Pro. The TypeScript compiler itself was rewritten in Go, and TypeScript 7
 came out in July
 [about ten times faster](https://www.infoworld.com/article/4196378/go-based-typescript-7-0-arrives.html).
 For a team that reviews TypeScript, that means the type check can run on every
@@ -289,7 +288,7 @@ TypeScript: you'll review that code best.
 If your team writes TypeScript, especially on the front end, TypeScript on the
 server is a reasonable choice in 2026, if you do four things:
 
-- Run `tsc --noEmit` in CI, or `bun check` once it's in a stable Bun release.
+- Run `tsc --noEmit` or `bun check` in CI.
 - Turn on `strict` and `noUncheckedIndexedAccess`, and ban `any` in the linter,
   for example with Biome's `noExplicitAny`.
 - Parse every boundary with a schema: requests, responses, database rows,

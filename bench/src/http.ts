@@ -11,7 +11,8 @@
  * What is read, and why each:
  *
  * - **req/s and latency** (p50, p99) over the measured window — the
- *   headline, and the one that depends on the machine.
+ *   headline, and the one that depends on the machine. Every response's
+ *   status is checked in `loader.ts`; mismatches count as failures.
  * - **processor time per request**, read by the server from its own
  *   `process.cpuUsage()` — what a request costs, independent of whether
  *   the load generators could keep up.
@@ -19,20 +20,29 @@
  *   load, and the heap after the load and a collection, which is what a
  *   leak would grow.
  * - **startup** to listening, module loading included, and the **first
- *   request** to each route — where lazy compilation shows.
+ *   request** to each route — where lazy compilation shows. Every route's
+ *   status and JSON body (plus an invalid `POST /items` rejection) are
+ *   verified before load starts.
+ * - **AOT binaries** (Bun 1.5+): `bun compile` and `bun compile --trim`
+ *   on-disk sizes (MiB) and build times for each compiled target.
  *
  * Elysia is run in the configurations it offers for speed. Elysia 2's
- * ahead-of-time compilation is a build step, so its `aot` target is a
- * bundle this script builds first, next to a plain bundle of the same
- * file that separates what AOT does from what bundling does.
+ * ahead-of-time plugin is a build step, so `elysia 2 plugin-AOT` is a JS
+ * bundle built first, next to `elysia 2 bundle` (plain bundle) and
+ * `tetsu bundle`. On Bun 1.5+, `bun compile` builds native AOT binaries
+ * for raw Bun, Tetsu, Tetsu + TypeBox, Hono and Elysia 2 (from its
+ * plugin-AOT bundle).
  *
  * Run: `bun run --cwd bench http`. `ROUNDS=3` repeats the whole matrix,
- * interleaved, and reports the median of each reading; `ONLY=tetsu,raw`
- * restricts it to some targets.
+ * rotating target order between rounds, and reports medians;
+ * `ONLY=tetsu,raw Bun` restricts it to some targets; `LOADERS` and
+ * `CONCURRENCY` override the load generator count and connections.
  *
  * @module
  */
 
+import { statSync } from "node:fs";
+import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { aot } from "elysia/plugin/aot/bun";
 import type { LoaderJob, LoaderResult } from "./loader.ts";
@@ -40,13 +50,17 @@ import { bucketCount, bucketMicros } from "./loader.ts";
 import type { TargetReady, TargetStats } from "./targets/host.ts";
 
 const here = import.meta.dir;
+const root = join(here, "..", "..");
 const out = join(here, "..", "out");
+const bun = process.execPath;
 
-/** Load generators run at once; three saturate raw Bun on this machine. */
-const loaders = 3;
+const hasBunCompile = Bun.semver.satisfies(Bun.version, ">=1.5.0");
+
+/** Load generators run at once; tuned to saturate raw Bun on this machine. */
+const loaders = Number(Bun.env.LOADERS ?? 3);
 
 /** Keep-alive connections per load generator. */
-const concurrency = 32;
+const concurrency = Number(Bun.env.CONCURRENCY ?? 32);
 
 const warmupMs = 1_000;
 
@@ -59,10 +73,18 @@ const rounds = Number(Bun.env.ROUNDS ?? 1);
 
 const only = Bun.env.ONLY?.split(",");
 
+interface AotSpec {
+  readonly slug: string;
+  readonly entry: string;
+}
+
 interface Target {
   readonly name: string;
   readonly command: readonly string[];
   readonly variant?: string;
+  readonly needsTetsuBundle?: boolean;
+  readonly needsElysiaBundles?: boolean;
+  readonly aot?: AotSpec;
 }
 
 interface Profile {
@@ -70,34 +92,85 @@ interface Profile {
   readonly path: string;
   readonly method: string;
   readonly body?: string;
+  readonly expectedStatus: number;
+  readonly expectedBody?: unknown;
 }
 
 const profiles: readonly Profile[] = [
-  { name: "GET /ping", path: "/ping", method: "GET" },
-  { name: "GET /users/:id + 2 hooks", path: "/users/42", method: "GET" },
+  {
+    name: "GET /ping",
+    path: "/ping",
+    method: "GET",
+    expectedStatus: 200,
+    expectedBody: { pong: true },
+  },
+  {
+    name: "GET /users/:id + 2 hooks",
+    path: "/users/42",
+    method: "GET",
+    expectedStatus: 200,
+    expectedBody: { id: "42", by: "u1" },
+  },
   {
     name: "POST /items, validated",
     path: "/items",
     method: "POST",
     body: JSON.stringify({ name: "pen", qty: 3 }),
+    expectedStatus: 200,
+    expectedBody: { name: "pen", qty: 3 },
   },
-  { name: "GET 404", path: "/missing", method: "GET" },
+  {
+    name: "GET 404",
+    path: "/missing",
+    method: "GET",
+    expectedStatus: 404,
+  },
 ];
 
 function script(file: string): readonly string[] {
-  return ["bun", join(here, "targets", file)];
+  return [bun, join(here, "targets", file)];
 }
+
+function aotBinary(slug: string): string {
+  return join(out, "aot", slug);
+}
+
+const elysiaPluginAotEntry = join(out, "elysia2-aot", "elysia2.js");
 
 const targets: readonly Target[] = [
   { name: "raw Bun", command: script("raw.ts") },
+  {
+    name: "raw Bun AOT",
+    command: [aotBinary("raw")],
+    aot: { slug: "raw", entry: join(here, "targets", "raw.ts") },
+  },
   { name: "tetsu", command: script("tetsu.ts") },
   {
-    name: "tetsu + typebox",
-    command: script("tetsu.ts"),
-    variant: "typebox",
+    name: "tetsu bundle",
+    command: [bun, join(out, "tetsu-bundle", "tetsu.js")],
+    needsTetsuBundle: true,
   },
-  { name: "hono", command: script("hono.ts"), variant: "default" },
-  { name: "hono/quick", command: script("hono.ts"), variant: "quick" },
+  {
+    name: "tetsu AOT",
+    command: [aotBinary("tetsu")],
+    aot: { slug: "tetsu", entry: join(here, "targets", "tetsu.ts") },
+  },
+  { name: "tetsu + typebox", command: script("tetsu-typebox.ts") },
+  {
+    name: "tetsu + typebox AOT",
+    command: [aotBinary("tetsu-typebox")],
+    aot: {
+      slug: "tetsu-typebox",
+      entry: join(here, "targets", "tetsu-typebox.ts"),
+    },
+  },
+  { name: "hono", command: script("hono.ts") },
+  {
+    name: "hono AOT",
+    command: [aotBinary("hono")],
+    aot: { slug: "hono", entry: join(here, "targets", "hono.ts") },
+  },
+  { name: "hono/quick", command: script("hono-quick.ts") },
   { name: "elysia 1", command: script("elysia1.ts"), variant: "default" },
   {
     name: "elysia 1 aot:false",
@@ -111,12 +184,25 @@ const targets: readonly Target[] = [
   },
   { name: "elysia 2", command: script("elysia2.ts"), variant: "default" },
   {
+    name: "elysia 2 precompile",
+    command: script("elysia2.ts"),
+    variant: "precompile",
+  },
+  {
     name: "elysia 2 bundle",
-    command: ["bun", join(out, "elysia2-bundle", "elysia2.js")],
+    command: [bun, join(out, "elysia2-bundle", "elysia2.js")],
+    needsElysiaBundles: true,
+  },
+  {
+    name: "elysia 2 plugin-AOT",
+    command: [bun, elysiaPluginAotEntry],
+    needsElysiaBundles: true,
   },
   {
     name: "elysia 2 AOT",
-    command: ["bun", join(out, "elysia2-aot", "elysia2.js")],
+    command: [aotBinary("elysia2")],
+    needsElysiaBundles: true,
+    aot: { slug: "elysia2", entry: elysiaPluginAotEntry },
   },
 ];
 
@@ -135,6 +221,33 @@ interface TargetReading {
   readonly idleRssMb: number;
   readonly retainedHeapMb: number;
   readonly profiles: Record<string, ProfileReading>;
+}
+
+interface BinaryReading {
+  readonly aotMb: number;
+  readonly trimMb: number;
+  readonly savedMb: number;
+  readonly compileMs: number;
+  readonly trimCompileMs: number;
+}
+
+function megabytes(bytes: number): number {
+  return Math.round((bytes / 1_048_576) * 10) / 10;
+}
+
+async function buildTetsuBundle(): Promise<void> {
+  const entry = join(here, "targets", "tetsu.ts");
+  const built = await Bun.build({
+    entrypoints: [entry],
+    outdir: join(out, "tetsu-bundle"),
+    target: "bun",
+  });
+
+  if (!built.success) {
+    throw new Error(
+      `building the Tetsu bundle failed:\n${built.logs.join("\n")}`,
+    );
+  }
 }
 
 async function buildElysiaBundles(): Promise<void> {
@@ -158,6 +271,91 @@ async function buildElysiaBundles(): Promise<void> {
       `building the Elysia 2 bundles failed:\n${[...plain.logs, ...compiled.logs].join("\n")}`,
     );
   }
+}
+
+async function compileOne(
+  entry: string,
+  outfile: string,
+  trim: boolean,
+): Promise<{ sizeMb: number; compileMs: number }> {
+  const args = [
+    bun,
+    "compile",
+    "--no-script",
+    ...(trim ? ["--trim"] : []),
+    entry,
+    "--outfile",
+    outfile,
+  ];
+  const started = performance.now();
+  const child = Bun.spawn(args, {
+    cwd: root,
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  const [exitCode, stdout, stderr] = await Promise.all([
+    child.exited,
+    new Response(child.stdout).text(),
+    new Response(child.stderr).text(),
+  ]);
+
+  if (exitCode !== 0) {
+    throw new Error(
+      `bun compile${trim ? " --trim" : ""} failed for ${entry}:\n${stdout}${stderr}`,
+    );
+  }
+
+  return {
+    sizeMb: megabytes(statSync(outfile).size),
+    compileMs: Math.round(performance.now() - started),
+  };
+}
+
+async function buildArtifacts(
+  selected: readonly Target[],
+): Promise<Record<string, BinaryReading>> {
+  if (selected.some((target) => target.needsTetsuBundle)) {
+    await buildTetsuBundle();
+  }
+
+  if (selected.some((target) => target.needsElysiaBundles)) {
+    await buildElysiaBundles();
+  }
+
+  const aotTargets = selected.filter(
+    (target): target is Target & { readonly aot: AotSpec } =>
+      target.aot !== undefined,
+  );
+  const binaries: Record<string, BinaryReading> = {};
+
+  if (aotTargets.length === 0) {
+    return binaries;
+  }
+
+  await mkdir(join(out, "aot"), { recursive: true });
+
+  for (const target of aotTargets) {
+    const plain = await compileOne(
+      target.aot.entry,
+      aotBinary(target.aot.slug),
+      false,
+    );
+    const trimmed = await compileOne(
+      target.aot.entry,
+      aotBinary(`${target.aot.slug}-trim`),
+      true,
+    );
+
+    binaries[target.name] = {
+      aotMb: plain.sizeMb,
+      trimMb: trimmed.sizeMb,
+      savedMb: Math.round((plain.sizeMb - trimmed.sizeMb) * 10) / 10,
+      compileMs: plain.compileMs,
+      trimCompileMs: trimmed.compileMs,
+    };
+  }
+
+  return binaries;
 }
 
 /** A spawned target and a way to ask it for its readings. */
@@ -191,12 +389,19 @@ async function start(target: Target): Promise<Running> {
     },
   });
 
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+
   const ready = await Promise.race([
     announced,
-    Bun.sleep(15_000).then(() => {
-      throw new Error(`${target.name} did not start`);
+    new Promise<never>((_, reject) => {
+      timeout = setTimeout(() => {
+        child.kill();
+        reject(new Error(`${target.name} did not start`));
+      }, 15_000);
     }),
   ]);
+
+  clearTimeout(timeout);
 
   return {
     ready,
@@ -212,7 +417,7 @@ async function start(target: Target): Promise<Running> {
 async function load(job: LoaderJob): Promise<LoaderResult[]> {
   return Promise.all(
     Array.from({ length: loaders }, async () => {
-      const child = Bun.spawn(["bun", join(here, "loader.ts")], {
+      const child = Bun.spawn([bun, join(here, "loader.ts")], {
         env: { ...process.env, LOADER: JSON.stringify(job) },
         stdout: "pipe",
         stderr: "inherit",
@@ -242,19 +447,50 @@ function percentile(histogram: readonly number[], fraction: number): number {
   return (bucketCount * bucketMicros) / 1000;
 }
 
-function megabytes(bytes: number): number {
-  return Math.round((bytes / 1_048_576) * 10) / 10;
-}
+const decoder = new TextDecoder();
 
-async function firstRequests(base: string): Promise<number> {
+async function firstRequests(
+  targetName: string,
+  base: string,
+): Promise<number> {
   let slowest = 0;
 
   for (const profile of profiles) {
     const started = performance.now();
     const res = await fetch(base + profile.path, requestInit(profile));
+    const bytes = await res.arrayBuffer();
 
-    await res.arrayBuffer();
     slowest = Math.max(slowest, performance.now() - started);
+
+    if (res.status !== profile.expectedStatus) {
+      throw new Error(
+        `${targetName}: ${profile.name} returned status ${res.status}, expected ${profile.expectedStatus}`,
+      );
+    }
+
+    if (profile.expectedBody !== undefined) {
+      const parsed: unknown = JSON.parse(decoder.decode(bytes));
+
+      if (!Bun.deepEquals(parsed, profile.expectedBody)) {
+        throw new Error(
+          `${targetName}: ${profile.name} answered ${Bun.inspect(parsed)}, expected ${Bun.inspect(profile.expectedBody)}`,
+        );
+      }
+    }
+  }
+
+  const invalid = await fetch(`${base}/items`, {
+    method: "POST",
+    body: JSON.stringify({ name: "pen" }),
+    headers: { "content-type": "application/json" },
+  });
+
+  await invalid.arrayBuffer();
+
+  if (invalid.status !== 400 && invalid.status !== 422) {
+    throw new Error(
+      `${targetName}: invalid POST /items returned status ${invalid.status}, expected 400 or 422`,
+    );
   }
 
   return Math.round(slowest * 100) / 100;
@@ -278,6 +514,7 @@ async function measureProfile(
   const job: LoaderJob = {
     url: base + profile.path,
     method: profile.method,
+    expectedStatus: profile.expectedStatus,
     concurrency,
     durationMs,
     ...(profile.body === undefined ? {} : { body: profile.body }),
@@ -313,7 +550,10 @@ async function measureProfile(
     p50Ms: percentile(histogram, 0.5),
     p99Ms: percentile(histogram, 0.99),
     cpuMicros:
-      Math.round(((after.cpuMicros - before.cpuMicros) / count) * 100) / 100,
+      count === 0
+        ? 0
+        : Math.round(((after.cpuMicros - before.cpuMicros) / count) * 100) /
+          100,
     peakRssMb: megabytes(Math.max(peakRss, after.rss)),
     failures: results.reduce((sum, r) => sum + r.failures, 0),
   };
@@ -325,7 +565,7 @@ async function measureTarget(target: Target): Promise<TargetReading> {
 
   try {
     const idle = await running.ask(true);
-    const firstRequestMs = await firstRequests(base);
+    const firstRequestMs = await firstRequests(target.name, base);
     const readings: Record<string, ProfileReading> = {};
 
     for (const profile of profiles) {
@@ -387,11 +627,18 @@ function summarize(readings: readonly TargetReading[]): TargetReading {
   };
 }
 
-await buildElysiaBundles();
-
-const chosen = targets.filter(
+const available = targets.filter(
+  (target) => hasBunCompile || target.aot === undefined,
+);
+const chosen = available.filter(
   (target) => only === undefined || only.includes(target.name),
 );
+
+if (chosen.length === 0) {
+  throw new Error(`no targets matched ONLY=${Bun.env.ONLY ?? ""}`);
+}
+
+const binaries = await buildArtifacts(chosen);
 const collected = new Map<string, TargetReading[]>();
 
 console.log(
@@ -399,7 +646,10 @@ console.log(
 );
 
 for (let round = 0; round < rounds; round += 1) {
-  for (const target of chosen) {
+  const offset = Math.floor((round * chosen.length) / rounds);
+  const order = [...chosen.slice(offset), ...chosen.slice(0, offset)];
+
+  for (const target of order) {
     const reading = await measureTarget(target);
 
     collected.set(target.name, [
@@ -411,7 +661,10 @@ for (let round = 0; round < rounds; round += 1) {
 }
 
 const summary = Object.fromEntries(
-  [...collected].map(([name, readings]) => [name, summarize(readings)]),
+  chosen.map((target) => [
+    target.name,
+    summarize(collected.get(target.name) ?? []),
+  ]),
 );
 
 for (const profile of profiles) {
@@ -452,14 +705,38 @@ console.table(
   ),
 );
 
+if (Object.keys(binaries).length > 0) {
+  console.log("\nAOT binaries (MiB on disk)");
+  console.table(
+    Object.fromEntries(
+      Object.entries(binaries).map(([name, binary]) => [
+        name,
+        {
+          "AOT MB": binary.aotMb,
+          "AOT --trim MB": binary.trimMb,
+          "saved MB": binary.savedMb,
+          "compile ms": binary.compileMs,
+          "trim compile ms": binary.trimCompileMs,
+        },
+      ]),
+    ),
+  );
+}
+
+await mkdir(out, { recursive: true });
 await Bun.write(
   join(out, "http.json"),
   JSON.stringify(
     {
       bun: Bun.version,
+      loaders,
+      concurrency,
       rounds,
+      binaries,
       summary,
-      collected: Object.fromEntries(collected),
+      collected: Object.fromEntries(
+        chosen.map((target) => [target.name, collected.get(target.name) ?? []]),
+      ),
     },
     null,
     2,

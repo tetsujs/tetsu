@@ -20,7 +20,7 @@
     "arktype": "^3.0.11",
     "drizzle-orm": "0.45.4",
     "elysia": "2.0.0-rc.10",
-    "elysia-v1": "npm:elysia@1.4.33",
+    "elysia-v1": "npm:elysia@1.4.34",
     "exact-mirror": "^1.2.8",
     "hono": "^5.0.3",
     "kysely": "^0.29.10",
