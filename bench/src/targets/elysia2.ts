@@ -28,7 +28,7 @@ export const app = new Elysia(configs[variant])
   .group("/users", (zone) =>
     zone
       .derive(() => ({ user: { id: "u1" } }))
-      .afterResponse(() => undefined)
+      .onAfterResponse(() => undefined)
       .get("/:id", ({ params, user }) => ({ id: params.id, by: user.id })),
   )
   .post(

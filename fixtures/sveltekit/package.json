@@ -9,13 +9,13 @@
     "@tetsujs/client": "file:../../packages/client"
   },
   "devDependencies": {
-    "@sveltejs/kit": "3.1.0",
-    "@sveltejs/vite-plugin-svelte": "7.3.1",
-    "@tanstack/svelte-query": "6.3.3",
-    "svelte": "5.57.2",
-    "svelte-check": "4.7.7",
+    "@sveltejs/kit": "3.5.3",
+    "@sveltejs/vite-plugin-svelte": "7.3.3",
+    "@tanstack/svelte-query": "6.4.12",
+    "svelte": "5.62.0",
+    "svelte-check": "4.8.1",
     "typescript": "6.0.3",
-    "vite": "8.3.4"
+    "vite": "8.4.4"
   },
   "imports": {
     "#lib/*": "./src/lib/*"

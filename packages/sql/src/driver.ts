@@ -287,7 +287,7 @@ class BunDriver implements Driver {
   }
 
   async releaseConnection(connection: DatabaseConnection): Promise<void> {
-    (connection as BunConnection).release();
+    await (connection as BunConnection).release();
   }
 
   async destroy(): Promise<void> {
@@ -439,7 +439,7 @@ class BunConnection implements DatabaseConnection {
         await control.unsafe("select pg_cancel_backend($1)", [pid]);
       }
     } finally {
-      control.release();
+      await control.release();
     }
   }
 
@@ -473,12 +473,16 @@ class BunConnection implements DatabaseConnection {
    * Hands its own connection back to the pool, and its turn, when it
    * reserved one, unless they went back already.
    */
-  release(): void {
+  async release(): Promise<void> {
     if (this.reserved !== undefined && !this.ended) {
       this.ended = true;
       UNRETURNED.unregister(this);
-      this.reserved.release();
-      this.turns.give();
+
+      try {
+        await this.reserved.release();
+      } finally {
+        this.turns.give();
+      }
     }
   }
 

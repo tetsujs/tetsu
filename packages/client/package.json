@@ -51,20 +51,20 @@
     }
   },
   "devDependencies": {
-    "@tanstack/query-core": "5.104.3",
-    "@tanstack/react-query": "5.104.3",
-    "@tanstack/solid-query": "5.104.3",
-    "@tanstack/svelte-query": "6.3.3",
-    "@tanstack/vue-query": "5.104.3",
+    "@tanstack/query-core": "5.108.9",
+    "@tanstack/react-query": "5.108.9",
+    "@tanstack/solid-query": "5.108.9",
+    "@tanstack/svelte-query": "6.4.12",
+    "@tanstack/vue-query": "5.108.9",
     "@tetsujs/core": "workspace:*",
     "@tetsujs/sse": "workspace:*",
-    "@types/react": "19.3.0",
+    "@types/react": "19.3.4",
     "react": "19.3.1",
-    "solid-js": "1.9.17",
-    "svelte": "5.57.2",
+    "solid-js": "1.9.21",
+    "svelte": "5.62.0",
     "typescript6": "npm:typescript@6.0.3",
-    "vue": "3.5.44",
-    "zod": "^4.6.5"
+    "vue": "3.5.48",
+    "zod": "^4.6.7"
   },
   "publishConfig": {
     "access": "public"

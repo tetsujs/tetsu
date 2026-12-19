@@ -7,7 +7,7 @@
  */
 
 import { sValidator } from "@hono/standard-validator";
-import { createMiddleware } from "hono/factory";
+import { defineMiddleware } from "hono/handler";
 import { host } from "./host.ts";
 import { ItemSchema } from "./item.ts";
 
@@ -16,14 +16,14 @@ const variant = Bun.env.BENCH_VARIANT ?? "default";
 const { Hono } =
   variant === "quick" ? await import("hono/quick") : await import("hono");
 
-const auth = createMiddleware<{ Variables: { user: { id: string } } }>(
+const auth = defineMiddleware<{ Variables: { user: { id: string } } }>(
   async (c, next) => {
     c.set("user", { id: "u1" });
     await next();
   },
 );
 
-const observe = createMiddleware(async (_, next) => {
+const observe = defineMiddleware(async (_, next) => {
   await next();
 });
 

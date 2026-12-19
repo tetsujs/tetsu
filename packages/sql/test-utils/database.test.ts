@@ -101,7 +101,7 @@ async function runFixture(
 function callOutsideRunner(
   env: Record<string, string | undefined>,
   uuid = Bun.randomUUIDv7(),
-): { stderr: string; exitCode: number } {
+): { stderr: string; exitCode: number | null } {
   const run = Bun.spawnSync(
     [
       "bun",

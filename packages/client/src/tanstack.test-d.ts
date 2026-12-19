@@ -172,7 +172,7 @@ export function React() {
     }),
   );
 
-  check<Equal<typeof pages.data, InfiniteData<Page> | undefined>>();
+  check<Equal<typeof pages.data, InfiniteData<Page, number> | undefined>>();
 
   const thrown = useQuery({
     ...q.get("/users/:id").queryOptions({ params: { id: 1 } }),

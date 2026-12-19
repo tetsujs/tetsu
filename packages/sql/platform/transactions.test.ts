@@ -43,7 +43,7 @@ async function reserved<T>(use: (connection: SQL) => Promise<T>): Promise<T> {
   try {
     return await use(connection);
   } finally {
-    connection.release();
+    await connection.release();
   }
 }
 
