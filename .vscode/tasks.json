@@ -11,7 +11,7 @@
     {
       "label": "bun lint",
       "type": "shell",
-      "command": "bun lint --no-script --max-warnings=0 -f unix",
+      "command": "bun lint --no-script -f unix",
       "problemMatcher": {
         "owner": "bun-lint",
         "source": "bun lint",

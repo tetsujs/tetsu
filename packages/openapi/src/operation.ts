@@ -343,8 +343,8 @@ function securityOf(
   return combinations.filter((combination) => {
     const key = JSON.stringify(
       Object.entries(combination)
-        .map(([name, scopes]) => [name, [...scopes].sort()])
-        .sort(),
+        .map(([name, scopes]): [string, string[]] => [name, [...scopes].sort()])
+        .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
     );
 
     if (seen.has(key)) {

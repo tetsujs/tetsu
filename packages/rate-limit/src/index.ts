@@ -363,7 +363,7 @@ function assertOptions(
     );
   }
 
-  if (options.store == null) {
+  if (options.store === undefined || options.store === null) {
     if (options.name !== undefined) {
       throw new Error(
         `rateLimit: name "${String(options.name)}" is given without a store — a name tells counters apart in a shared store, and without one the counters are the limiter's own`,

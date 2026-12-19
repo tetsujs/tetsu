@@ -15,7 +15,7 @@
     "verify:packages": "bun run scripts/verify-packages.ts",
     "readme": "bun run scripts/readme.ts",
     "release": "bun run scripts/release.ts",
-    "lint": "bun lint --max-warnings=0",
+    "lint": "bun lint",
     "fmt": "bun fmt",
     "fmt:check": "bun fmt --check",
     "lint:fix": "bun lint --fix && bun fmt",

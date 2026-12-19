@@ -673,7 +673,7 @@ describe("a number", () => {
     };
   };
 
-  const numbers = () => db.withTables<Numbers>();
+  const numbers = () => db.$extendTables<Numbers>();
 
   beforeAll(async () => {
     await client`

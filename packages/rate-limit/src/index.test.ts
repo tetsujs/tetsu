@@ -27,7 +27,13 @@ function scriptedStore(states: WindowState[]): RateLimitStore {
   let index = 0;
 
   return {
-    hit: () => states[Math.min(index++, states.length - 1)] as WindowState,
+    hit: () => {
+      const state = states[Math.min(index, states.length - 1)] as WindowState;
+
+      index += 1;
+
+      return state;
+    },
   };
 }
 

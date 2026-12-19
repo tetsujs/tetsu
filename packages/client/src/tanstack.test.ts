@@ -302,7 +302,7 @@ describe("queries", () => {
   test("fail with a ClientError that carries the status and the body", async () => {
     const client = new QueryClient();
     const failed = client
-      .fetchQuery({
+      .query({
         ...q.get("/users/:id").queryOptions({ params: { id: 0 } }),
         retry: false,
       })
@@ -384,7 +384,7 @@ describe("queries", () => {
     const held = queryUtils(createClient<Api>({ fetch: hold }));
     const client = new QueryClient();
     const pending = client
-      .fetchQuery({
+      .query({
         ...held.get("/users/:id").queryOptions({
           params: { id: 1 },
           init: { signal: own.signal },
@@ -406,7 +406,7 @@ describe("a stream", () => {
     const client = new QueryClient();
     const closed = left();
     const error = await client
-      .fetchQuery({ ...streams.get("/feed").queryOptions(), retry: false })
+      .query({ ...streams.get("/feed").queryOptions(), retry: false })
       .catch((caught: unknown) => caught);
 
     expect(error).toBeInstanceOf(TypeError);
