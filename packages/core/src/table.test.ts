@@ -118,6 +118,54 @@ describe("buildRouteTable", () => {
     expect(entries[0]?.hooks.onError).toEqual([routeHook, groupHook, appHook]);
   });
 
+  test("merges hooks across all six slots in slot order", () => {
+    const bp1 = hook.beforeParse(() => undefined);
+    const bp2 = hook.beforeParse(() => undefined);
+    const bv1 = hook.beforeValidation(() => undefined);
+    const bv2 = hook.beforeValidation(() => undefined);
+    const bh1 = hook.beforeHandle(() => undefined);
+    const bh2 = hook.beforeHandle(() => undefined);
+    const br1 = hook.beforeResponse(() => undefined);
+    const br2 = hook.beforeResponse(() => undefined);
+    const ar1 = hook.afterResponse(() => undefined);
+    const ar2 = hook.afterResponse(() => undefined);
+    const err1 = hook.onError(() => undefined);
+    const err2 = hook.onError(() => undefined);
+
+    const { entries } = buildRouteTable({
+      hooks: {
+        beforeParse: [bp1],
+        beforeValidation: [bv1],
+        beforeHandle: [bh1],
+        beforeResponse: [br1],
+        afterResponse: [ar1],
+        onError: [err1],
+      },
+      routes: route({
+        method: "GET",
+        path: "/all",
+        hooks: {
+          beforeParse: [bp2],
+          beforeValidation: [bv2],
+          beforeHandle: [bh2],
+          beforeResponse: [br2],
+          afterResponse: [ar2],
+          onError: [err2],
+        },
+        handler: () => undefined,
+      }),
+    });
+
+    expect(entries[0]?.hooks).toEqual({
+      beforeParse: [bp1, bp2],
+      beforeValidation: [bv1, bv2],
+      beforeHandle: [bh1, bh2],
+      beforeResponse: [br1, br2],
+      afterResponse: [ar1, ar2],
+      onError: [err2, err1],
+    });
+  });
+
   test("a controller is any object with route fields, not only a class", () => {
     const literal = {
       list: route({ method: "GET", path: "/things", handler: () => [] }),

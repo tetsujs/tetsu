@@ -524,11 +524,18 @@ export function openedCookies(
     }
 
     // The value the context already held under this name was opened when
-    // it got there; handed back as it was, it stays.
+    // it got there; handed back as it was, it stays. Read through the own
+    // property descriptor so neither inherited keys nor getters can match,
+    // and static AOT trimming sees no dynamic bracket lookup on `trusted`.
+    const previous =
+      already !== undefined
+        ? Object.getOwnPropertyDescriptor(already, name)
+        : undefined;
+
     if (
-      already !== undefined &&
-      Object.hasOwn(already, name) &&
-      already[name] === value
+      previous !== undefined &&
+      "value" in previous &&
+      previous.value === value
     ) {
       opened[name] = value;
 

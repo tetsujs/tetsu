@@ -149,7 +149,7 @@ later.
 ## A single-file binary
 
 `bun build --compile` bundles the application, its dependencies and Bun
-itself into one executable of about 60 MB:
+itself into one executable:
 
 ```bash
 NODE_ENV=production bun build --compile src/main.ts --outfile server
@@ -171,8 +171,45 @@ things differ from running under `bun`:
   two. Build without them, or with `--minify-whitespace --minify-syntax`.
 
 A binary runs on the operating system and processor it was built for. To
-build for another, use `--target`; see Bun's documentation on single-file
-executables.
+build for another with `bun build --compile`, use `--target`; see Bun's
+documentation on single-file executables.
+
+### Ahead-of-time compilation (Bun 1.5+)
+
+Bun 1.5 adds `bun compile` (experimental, short for `bun build --compile --aot`),
+which compiles the application to machine code at build time instead of
+embedding bundled JavaScript:
+
+```bash
+bun compile src/main.ts --outfile server
+PORT=8080 ./server
+```
+
+A compiled Tetsu server comes out to roughly 58–62 MB (less than half the
+~133 MB of `bun build --compile` on Bun 1.5) and starts in ~12 ms instead
+of ~40 ms. Every runtime package (`@tetsujs/core`, `static`, `sse`,
+`openapi`, `sql`, `typebox`, `lifecycle`, the hook packages, and the
+runtime `@tetsujs/client`) plus the `tetsu-sql` CLI work under
+`bun compile`; the `tetsu-client` CLI does not, because it is a
+development-time contract generator that spawns `bun --install=force` to
+load TypeScript 6.
+
+A few things to keep in mind when using `bun compile`:
+
+- **Production defaults are on.** `NODE_ENV` defaults to `production`, and
+  autoloading `.env` and `bunfig.toml` is off unless you pass
+  `--compile-autoload-dotenv` or `--compile-autoload-bunfig`.
+- **Keep names intact.** `--minify`, `--production` and `--obfuscate`
+  strip or rename class names, which loses `constructor.name` in failure
+  reports just as with `bun build --compile`.
+- **Trimming unused runtime APIs (`--trim`).** Passing `--trim` drops
+  unused Bun and Node.js APIs — typically 4–7 MB off a typical API (and
+  less than on a bare script, because libraries such as Zod and TypeBox
+  generate validators dynamically at runtime). Pass `--explain=trim` to
+  inspect what was kept and why.
+- **No cross-compilation.** Unlike `bun build --compile`, `bun compile`
+  (`--aot`) does not support `--target`. Build on the target OS and
+  architecture, or pass `--no-aot` to cross-compile.
 
 ## Before the first deploy
 

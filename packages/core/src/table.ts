@@ -25,7 +25,7 @@ import type { BodyType, RouteInfo, SchemaConfig } from "./context.ts";
 import { nameOf } from "./controller.ts";
 import type { GroupHooks, GroupNode } from "./group.ts";
 import { isGroup } from "./group.ts";
-import type { AnyHook, SlotName } from "./hook.ts";
+import type { AnyHook } from "./hook.ts";
 import { slotNames } from "./hook.ts";
 import type { Mountable } from "./mount.ts";
 import { isApp, isMountable } from "./mount.ts";
@@ -671,6 +671,18 @@ function refuseTwice(owner: string, chains: MergedHooks): void {
   }
 }
 
+function joinSlot(
+  base: readonly AnyHook[],
+  added: readonly AnyHook[] | undefined,
+  prepend = false,
+): readonly AnyHook[] {
+  if (!added || added.length === 0) {
+    return base;
+  }
+
+  return prepend ? [...added, ...base] : [...base, ...added];
+}
+
 function appendChains(
   base: MergedHooks,
   extra: GroupHooks | HooksConfig | undefined,
@@ -679,18 +691,12 @@ function appendChains(
     return base;
   }
 
-  const merged = { ...base } as { [K in SlotName]: readonly AnyHook[] };
-
-  for (const slot of slotNames) {
-    const added = extra[slot];
-
-    if (added && added.length > 0) {
-      merged[slot] =
-        slot === "onError"
-          ? [...added, ...base[slot]]
-          : [...base[slot], ...added];
-    }
-  }
-
-  return merged;
+  return {
+    beforeParse: joinSlot(base.beforeParse, extra.beforeParse),
+    beforeValidation: joinSlot(base.beforeValidation, extra.beforeValidation),
+    beforeHandle: joinSlot(base.beforeHandle, extra.beforeHandle),
+    beforeResponse: joinSlot(base.beforeResponse, extra.beforeResponse),
+    afterResponse: joinSlot(base.afterResponse, extra.afterResponse),
+    onError: joinSlot(base.onError, extra.onError, true),
+  };
 }
