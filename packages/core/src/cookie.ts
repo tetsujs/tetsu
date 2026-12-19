@@ -116,8 +116,12 @@ export function cookieSealer(
     throw new TypeError("cookies.secret must be a non-empty string");
   }
 
-  const { timingSafeEqual } =
-    require("node:crypto") as typeof import("node:crypto");
+  if (
+    typeof (crypto as unknown as Partial<TimingSafeCrypto>).timingSafeEqual !==
+    "function"
+  ) {
+    throw new Error("cookies signing requires Bun's crypto.timingSafeEqual");
+  }
 
   const sign = options.sign ?? true;
 
@@ -151,11 +155,22 @@ export function cookieSealer(
 
       const value = sealed.slice(0, cut);
 
-      return same(sealed.slice(cut + 1), digest(value), timingSafeEqual)
-        ? value
-        : undefined;
+      return same(sealed.slice(cut + 1), digest(value)) ? value : undefined;
     },
   };
+}
+
+/**
+ * Constant-time buffer comparison exposed on Bun's global `crypto`.
+ *
+ * Declared locally because `@types/bun` types `crypto` from Web Crypto, which
+ * omits this Bun extension. Calling it here avoids both a static `node:crypto`
+ * import (which adds ~2–5 MB resident memory even when signing is off) and
+ * emitting `import.meta.require` into the ESM bundle (which blocks
+ * `bun compile --trim`).
+ */
+interface TimingSafeCrypto {
+  timingSafeEqual(a: Uint8Array, b: Uint8Array): boolean;
 }
 
 /**
@@ -166,22 +181,8 @@ export function cookieSealer(
  * digest anyway — there is nothing in it to learn. They are the lengths in
  * bytes, which is what it compares: a forged signature with one non-ASCII
  * character is as long as a real one in characters and a byte longer.
- *
- * `timingSafeEqual` is handed in by {@link cookieSealer}, which loads
- * `node:crypto` only when the application signs cookies: imported at the
- * top of this module, it cost every process that imports the core 4.7 MB
- * resident, signing or not (`bench/src/http.ts`, idle memory).
- *
- * No test can tell `timingSafeEqual` from `===`: both return the same
- * answer, and only the time differs. What guards it is the lint — a
- * comparison rewritten without it leaves this parameter unused, which
- * `noUnusedFunctionParameters` fails.
  */
-function same(
-  a: string,
-  b: string,
-  timingSafeEqual: (a: Uint8Array, b: Uint8Array) => boolean,
-): boolean {
+function same(a: string, b: string): boolean {
   const left = Buffer.from(a);
   const right = Buffer.from(b);
 
@@ -189,7 +190,7 @@ function same(
     return false;
   }
 
-  return timingSafeEqual(left, right);
+  return (crypto as unknown as TimingSafeCrypto).timingSafeEqual(left, right);
 }
 
 /**

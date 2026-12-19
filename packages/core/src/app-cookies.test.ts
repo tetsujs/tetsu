@@ -13,11 +13,12 @@ import { describe, expect, test } from "bun:test";
 import { serve } from "../test-utils/server.ts";
 import { createApp } from "./app.ts";
 import type { Requires } from "./context.ts";
+import { cookieSealer } from "./cookie.ts";
 import { HttpError } from "./error.ts";
 import { hook } from "./hook.ts";
 import { route } from "./route.ts";
 import type { StandardSchemaV1 } from "./schema.ts";
-import { signedCookie } from "./wire.ts";
+import { openedCookies, signedCookie } from "./wire.ts";
 
 /** Passes the record through untouched, so a test can inspect it raw. */
 const AsIs: StandardSchemaV1<unknown, Record<string, string>> = {
@@ -748,5 +749,51 @@ describe("cookies a hook passes on after validation", () => {
     });
 
     expect(await res.json()).toEqual({ cookies: {} });
+  });
+
+  test("an accessor on the prior cookies is not treated as an already-opened value", () => {
+    const sealer = cookieSealer({ secret: "top-secret", sign: ["session"] });
+
+    expect(sealer).toBeDefined();
+
+    let calls = 0;
+    const prior = Object.defineProperty({}, "session", {
+      enumerable: true,
+      get: () => {
+        calls += 1;
+
+        return "u1";
+      },
+    });
+
+    const withValue = openedCookies(
+      { session: "u1" },
+      sealer as NonNullable<typeof sealer>,
+      prior,
+    ) as Record<string, unknown>;
+
+    expect(calls).toBe(0);
+    expect(Object.hasOwn(withValue, "session")).toBe(false);
+
+    const withUndefined = openedCookies(
+      { session: undefined },
+      sealer as NonNullable<typeof sealer>,
+      prior,
+    ) as Record<string, unknown>;
+
+    expect(calls).toBe(0);
+    expect(Object.hasOwn(withUndefined, "session")).toBe(false);
+
+    const inherited = Object.create({ session: "u1" }) as Record<
+      string,
+      unknown
+    >;
+    const fromProto = openedCookies(
+      { session: "u1" },
+      sealer as NonNullable<typeof sealer>,
+      inherited,
+    ) as Record<string, unknown>;
+
+    expect(Object.hasOwn(fromProto, "session")).toBe(false);
   });
 });

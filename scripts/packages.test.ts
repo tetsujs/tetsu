@@ -6,6 +6,7 @@
  */
 
 import { expect, test } from "bun:test";
+import { join } from "node:path";
 import type { Package } from "./packages.ts";
 import {
   compareVersions,
@@ -84,4 +85,23 @@ test("versions compare part by part, as numbers", () => {
   expect(compareVersions("0.10.0", "0.9.0")).toBeGreaterThan(0);
   expect(compareVersions("1.0.0", "1.0.0")).toBe(0);
   expect(compareVersions("11.5.0", "11.5.1")).toBeLessThan(0);
+});
+
+test("core bundles as pure ESM without import.meta.require or node:crypto", async () => {
+  const result = await Bun.build({
+    entrypoints: [join(import.meta.dir, "../packages/core/src/index.ts")],
+    target: "bun",
+    format: "esm",
+    packages: "external",
+  });
+
+  expect(result.success).toBe(true);
+  expect(result.outputs.length).toBeGreaterThan(0);
+
+  for (const output of result.outputs) {
+    const text = await output.text();
+
+    expect(text).not.toContain("import.meta.require");
+    expect(text).not.toContain("node:crypto");
+  }
 });

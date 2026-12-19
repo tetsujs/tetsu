@@ -32,7 +32,10 @@
  *   meaning anything across them.
  * - A smoke script imports every entry point, checks that each class one
  *   exports is named as it is exported — a bundle can rename a class, and
- *   a logger prints `constructor.name` — and serves one request.
+ *   a logger prints `constructor.name` — and serves one request. On Bun 1.5
+ *   and later, the same script is also compiled ahead of time with
+ *   `bun compile` and run as a standalone executable, so every published
+ *   entry point stays AOT-compatible.
  * - `tsc` checks the smoke script with `skipLibCheck` off, under `bundler`
  *   and `nodenext`, so every published `.d.ts` is compiled as a user's
  *   compiler sees it. `@types/bun` is installed, because the declarations
@@ -173,6 +176,27 @@ async function verifyConsumer(manifests: Manifest[]): Promise<boolean> {
     return report("smoke", smoke);
   }
 
+  const supportsAot = Bun.semver.order(Bun.version, "1.5.0") >= 0;
+
+  if (supportsAot) {
+    const binary = join(consumer, "smoke-aot");
+    const compile =
+      await $`bun compile --no-script --tsconfig-override=tsconfig.bundler.json --outfile=${binary} smoke.ts`
+        .cwd(consumer)
+        .nothrow()
+        .quiet();
+
+    if (compile.exitCode !== 0) {
+      return report("bun compile", compile);
+    }
+
+    const aot = await $`${binary}`.cwd(consumer).nothrow().quiet();
+
+    if (aot.exitCode !== 0) {
+      return report("smoke (aot)", aot);
+    }
+  }
+
   for (const mode of ["bundler", "nodenext"]) {
     const check = await $`${tsc} -p tsconfig.${mode}.json`
       .cwd(consumer)
@@ -187,7 +211,7 @@ async function verifyConsumer(manifests: Manifest[]): Promise<boolean> {
   const compiler = await $`${tsc} --version`.cwd(consumer).text();
 
   console.log(
-    `consumer: installed, one core, smoke served, clean under ${compiler.trim()}`,
+    `consumer: installed, one core, smoke served${supportsAot ? " (jit + aot)" : ""}, clean under ${compiler.trim()}`,
   );
 
   return true;
