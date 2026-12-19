@@ -30,7 +30,7 @@ afterAll(async () => {
 
 /** What a run of the command printed, and how it ended. */
 interface Run {
-  readonly exitCode: number;
+  readonly exitCode: number | null;
   readonly stdout: string;
   readonly stderr: string;
 }
@@ -387,7 +387,7 @@ describe("migrations:run", () => {
     } finally {
       child.kill();
       await holder`select pg_advisory_unlock_all()`;
-      holder.release();
+      await holder.release();
     }
   });
 

@@ -585,7 +585,7 @@ describe("a migration marked -- no-transaction", () => {
       expect(index.valid).toBe(true);
     } finally {
       await holder`rollback`;
-      holder.release();
+      await holder.release();
     }
   });
 });
@@ -696,7 +696,7 @@ describe("a lock a migration waits for", () => {
       expect(waited).toBeLessThan(5000);
     } finally {
       await holder`rollback`;
-      holder.release();
+      await holder.release();
     }
   });
 });
@@ -1017,7 +1017,7 @@ describe("the runner's advisory lock", () => {
       });
     } finally {
       await holder`select pg_advisory_unlock(1, hashtext('migrations'))`;
-      holder.release();
+      await holder.release();
       await sql.close();
     }
   });
@@ -1309,7 +1309,7 @@ describe("a baseline started while a run holds the lock", () => {
       ]);
     } finally {
       await holder`select pg_advisory_unlock_all()`;
-      holder.release();
+      await holder.release();
       await other.close();
     }
   });

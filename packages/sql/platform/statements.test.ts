@@ -119,7 +119,7 @@ test("lock_timeout ends a wait for a lock with 55P03, and without it the wait la
     expect(unbounded.waited).toBeGreaterThanOrEqual(600);
   } finally {
     await holder`rollback`;
-    holder.release();
+    await holder.release();
   }
 });
 
@@ -151,7 +151,7 @@ test("a session's advisory lock keeps other sessions out across its transactions
     expect([taken.ok, refused.ok, granted.ok]).toEqual([true, false, true]);
     expect(await exists("under_lock")).toBe(true);
   } finally {
-    first.release();
-    second.release();
+    await first.release();
+    await second.release();
   }
 });
