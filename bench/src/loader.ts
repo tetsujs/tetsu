@@ -3,9 +3,11 @@
  *
  * Runs `concurrency` keep-alive request loops against one URL for a fixed
  * time and prints what happened as one JSON line: the count, the failures,
- * and a histogram of latencies. The parent runs several of these at once
- * and adds their histograms up, so percentiles are over every request, not
- * averages of per-process percentiles.
+ * and a histogram of latencies. Every response's status is checked against
+ * `expectedStatus`; mismatches count as failures and stay out of the
+ * latency histogram. The parent runs several of these at once and adds
+ * their histograms up, so percentiles are over every request, not averages
+ * of per-process percentiles.
  *
  * Configured through `LOADER` — a JSON {@link LoaderJob} — because it is
  * spawned, not imported.
@@ -18,6 +20,7 @@ export interface LoaderJob {
   readonly url: string;
   readonly method: string;
   readonly body?: string;
+  readonly expectedStatus: number;
   readonly concurrency: number;
   readonly durationMs: number;
 }
@@ -59,12 +62,20 @@ async function run(job: LoaderJob): Promise<LoaderResult> {
   const loop = async (): Promise<void> => {
     while (running) {
       const started = performance.now();
+      let status: number;
 
       try {
         const res = await fetch(job.url, init);
 
+        status = res.status;
         await res.arrayBuffer();
       } catch {
+        failures += 1;
+
+        continue;
+      }
+
+      if (status !== job.expectedStatus) {
         failures += 1;
 
         continue;
