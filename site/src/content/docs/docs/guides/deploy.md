@@ -185,9 +185,12 @@ bun compile src/main.ts --outfile server
 PORT=8080 ./server
 ```
 
-A compiled Tetsu server comes out to roughly 58–62 MB (less than half the
-~133 MB of `bun build --compile` on Bun 1.5) and starts in ~12 ms instead
-of ~40 ms. Every runtime package (`@tetsujs/core`, `static`, `sse`,
+A compiled Tetsu server comes out to roughly 58–62 MiB (less than half the
+~133 MiB of `bun build --compile --no-aot` on Bun 1.5), starts in 2–3 ms
+instead of 5–29 ms depending on the validators you pull in, and idles
+around 6 MB RSS — see
+[Performance](/docs/more/performance/#startup-memory-and-aot-binaries).
+Every runtime package (`@tetsujs/core`, `static`, `sse`,
 `openapi`, `sql`, `typebox`, `lifecycle`, the hook packages, and the
 runtime `@tetsujs/client`) plus the `tetsu-sql` CLI work under
 `bun compile`; the `tetsu-client` CLI does not, because it is a
@@ -203,7 +206,7 @@ A few things to keep in mind when using `bun compile`:
   strip or rename class names, which loses `constructor.name` in failure
   reports just as with `bun build --compile`.
 - **Trimming unused runtime APIs (`--trim`).** Passing `--trim` drops
-  unused Bun and Node.js APIs — typically 4–7 MB off a typical API (and
+  unused Bun and Node.js APIs — typically 4–7 MiB off a typical API (and
   less than on a bare script, because libraries such as Zod and TypeBox
   generate validators dynamically at runtime). Pass `--explain=trim` to
   inspect what was kept and why.
