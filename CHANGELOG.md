@@ -3,6 +3,23 @@
 All packages share one version. Until `1.0`, a minor version may change the
 API.
 
+## 0.7.2 — 2026-12-21
+
+### Changed
+
+- `@tetsujs/core`: signed cookies (`cookies.secret`) now use Bun's global
+  `crypto.timingSafeEqual` instead of `require("node:crypto")`, removing
+  `import.meta.require` from the published bundle so applications stay
+  compatible with Bun 1.5 ahead-of-time compilation (`bun compile` and
+  `--trim`) without loading `node:crypto` when signing is off. Internal
+  hook merging and signed cookie re-checking were also simplified for AOT;
+  see the
+  [deployment guide](https://tetsujs.com/docs/guides/deploy/#ahead-of-time-compilation-bun-15).
+- `@tetsujs/sql`: releasing a reserved connection and cancelling a query
+  now `await` `ReservedSQL.release()`, matching Bun 1.5 where `release()`
+  returns a `Promise`, and always hand the pool turn back in a `finally`
+  block while staying compatible with Bun 1.4.4.
+
 ## 0.7.1 — 2026-10-30
 
 ### Added
